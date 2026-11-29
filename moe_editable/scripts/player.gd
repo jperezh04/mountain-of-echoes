@@ -45,6 +45,12 @@ var has_cat_skin := false
 var shield_active := false
 var _default_frames: SpriteFrames = null
 
+# Pulido visual: squash & stretch, estela de nieve en los pies y aura del Amuleto
+var visual_squash := Vector2.ONE
+var step_dust_timer := 0.0
+var fx_clock := 0.0
+var snow_puffs: Array[Dictionary] = [] # {pos, vel, size, life, max_life, col}
+
 # Efectos ambientales (hielo, ráfagas, corrientes) aportados por zonas del nivel.
 # Cada zona registra su efecto con una clave única: { "slip": float, "wind": float, "lift": float }
 var env_effects: Dictionary = {}
@@ -215,6 +221,8 @@ func _physics_process(delta: float) -> void:
 			velocity.y = -jump_speed
 			coyote = 0
 			buffer = 0
+			visual_squash = Vector2(0.84, 1.20)
+			_spawn_foot_burst(5, Color(0.90, 0.97, 1.0, 0.85))
 			jumped.emit()
 		if Input.is_action_just_released("moee_jump") and velocity.y < -220 and lift_speed <= 0.0:
 			velocity.y = -220
@@ -252,7 +260,26 @@ func _physics_process(delta: float) -> void:
 
 	sprite.modulate = Color(0.65, 1.0, 1.0) if dash_time > 0 else Color.WHITE
 	sprite.visible = invulnerable <= 0 or fmod(invulnerable, 0.16) < 0.08
-	
+
+	# Squash & Stretch suave + polvo de nieve al aterrizar y correr
+	if on_floor and not was_on_floor:
+		visual_squash = Vector2(1.22, 0.82)
+		_spawn_foot_burst(6, Color(0.86, 0.96, 1.0, 0.90))
+	visual_squash = visual_squash.lerp(Vector2.ONE, clampf(14.0 * delta, 0.0, 1.0))
+	var base_sc := Vector2(1.0, 1.0) if has_cat_skin else Vector2(2.0, 2.0)
+	sprite.scale = Vector2(base_sc.x * visual_squash.x, base_sc.y * visual_squash.y)
+
+	if on_floor and absf(velocity.x) > 85.0:
+		step_dust_timer -= delta
+		if step_dust_timer <= 0.0:
+			step_dust_timer = 0.12 if slip_scale < 0.8 else 0.16
+			var p_col := Color(0.58, 0.94, 1.0, 0.90) if slip_scale < 0.8 else Color(0.88, 0.96, 1.0, 0.72)
+			_spawn_foot_burst(2, p_col)
+
+	fx_clock += delta
+	_update_snow_puffs(delta)
+	queue_redraw()
+
 	was_on_floor = on_floor
 	
 	if global_position.y > fall_limit:
@@ -301,3 +328,45 @@ func take_hit(force := false) -> void:
 	shake_camera(6.0, 0.25)
 	camera.reset_smoothing()
 	hurt.emit()
+
+
+func _spawn_foot_burst(count: int, col: Color) -> void:
+	for _i in range(count):
+		snow_puffs.append({
+			"pos": global_position + Vector2(randf_range(-8.0, 8.0), -2.0),
+			"vel": Vector2(randf_range(-42.0, 42.0) - facing * 18.0, randf_range(-52.0, -16.0)),
+			"size": randf_range(2.2, 4.0),
+			"life": randf_range(0.22, 0.38),
+			"max_life": 0.38,
+			"col": col,
+		})
+
+
+func _update_snow_puffs(delta: float) -> void:
+	for i in range(snow_puffs.size() - 1, -1, -1):
+		var p := snow_puffs[i]
+		p["pos"] = (p["pos"] as Vector2) + (p["vel"] as Vector2) * delta
+		p["vel"] = (p["vel"] as Vector2) + Vector2(0.0, 140.0 * delta)
+		p["life"] = float(p["life"]) - delta
+		if float(p["life"]) <= 0.0:
+			snow_puffs.remove_at(i)
+
+
+func _draw() -> void:
+	# Partículas de nieve/hielo en los pies
+	for p in snow_puffs:
+		var lp := to_local(p["pos"] as Vector2)
+		var a := clampf(float(p["life"]) / float(p["max_life"]), 0.0, 1.0)
+		var c := p["col"] as Color
+		var sz := float(p["size"]) * a
+		draw_rect(Rect2(lp - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), Color(c.r, c.g, c.b, c.a * a))
+
+	# Aura cristalina giratoria cuando llevas el Amuleto de Abel activo
+	if shield_active:
+		var center := Vector2(0, -18)
+		var pulse := 22.0 + sin(fx_clock * 4.2) * 1.8
+		draw_arc(center, pulse, 0.0, TAU, 32, Color(0.42, 0.94, 1.0, 0.42), 1.8)
+		for k in range(2):
+			var ang := fx_clock * 2.6 + float(k) * PI
+			var orb := center + Vector2.from_angle(ang) * pulse
+			draw_circle(orb, 2.6, Color(0.84, 0.99, 1.0, 0.92))

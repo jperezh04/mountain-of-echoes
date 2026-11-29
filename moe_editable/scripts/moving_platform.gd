@@ -62,6 +62,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		ratio = 0.0
 	position = origin + travel_offset * ratio
+	queue_redraw()
 
 
 func _smoothstep(x: float) -> float:
@@ -71,16 +72,23 @@ func _smoothstep(x: float) -> float:
 
 func _draw() -> void:
 	var half_w := platform_width * 0.5
-	if Engine.is_editor_hint() and travel_offset.length() > 1.0:
-		draw_line(Vector2.ZERO, travel_offset, Color(0.45, 0.95, 1.0, 0.45), 1.5)
-		draw_circle(travel_offset, 4.0, Color(0.45, 0.95, 1.0, 0.65))
+	# Riel guía sutil en juego y editor para leer al instante hacia dónde se mueve el puente
+	if travel_offset.length() > 1.0:
+		var start_l := Vector2.ZERO if Engine.is_editor_hint() else (origin - position)
+		var end_l := start_l + travel_offset
+		draw_line(start_l, end_l, Color(0.45, 0.92, 1.0, 0.22), 1.5)
+		draw_circle(start_l, 3.0, Color(0.45, 0.92, 1.0, 0.42))
+		draw_circle(end_l, 3.0, Color(0.45, 0.92, 1.0, 0.42))
 
 	var rect := Rect2(-half_w, -8.0, platform_width, 16.0)
-	draw_rect(rect, Color(0.18, 0.28, 0.42, 0.98))
-	draw_rect(Rect2(-half_w, -8.0, platform_width, 4.0), Color(0.84, 0.96, 1.0, 1.0))
-	draw_rect(rect, Color(0.45, 0.90, 1.0, 0.85), false, 1.3)
-	# Gema rúnica central que distingue la plataforma móvil
+	draw_rect(rect, Color(0.16, 0.27, 0.42, 0.98))
+	draw_rect(Rect2(-half_w, -8.0, platform_width, 4.0), Color(0.86, 0.97, 1.0, 1.0))
+	draw_rect(Rect2(-half_w, 4.0, platform_width, 4.0), Color(0.09, 0.16, 0.27, 0.95))
+	draw_rect(rect, Color(0.48, 0.92, 1.0, 0.90), false, 1.4)
+	# Gema rúnica central pulsante
+	var glow := 0.72 + 0.28 * sin(_clock * 5.0)
+	draw_circle(Vector2(0, 1), 9.0, Color(0.42, 0.95, 1.0, 0.20 * glow))
 	draw_colored_polygon(
 		PackedVector2Array([Vector2(0, -3), Vector2(6, 1), Vector2(0, 5), Vector2(-6, 1)]),
-		Color(0.42, 0.95, 1.0, 0.95)
+		Color(0.50, 0.97, 1.0, glow)
 	)

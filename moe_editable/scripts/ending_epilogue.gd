@@ -243,11 +243,24 @@ func _draw_happy_sunrise_epilogue() -> void:
 				draw_rect(Rect2(x, y0 + band_h - 4, 2, 2), bands[i + 1])
 				draw_rect(Rect2(x + 2, y0 + band_h - 2, 2, 2), bands[i + 1])
 
-	# 2. Gran Sol Naciente tras las colinas
+	# 2. Gran Sol Naciente con rayos suaves en abanico + pajaritos al alba
 	var sun_center := Vector2(320, 148)
+	for r_i in range(7):
+		var ang := -PI + 0.22 + float(r_i) * 0.44 + sin(clock * 0.4) * 0.03
+		var p1 := sun_center + Vector2.from_angle(ang - 0.09) * 260.0
+		var p2 := sun_center + Vector2.from_angle(ang + 0.09) * 260.0
+		draw_colored_polygon(PackedVector2Array([sun_center, p1, p2]), Color(1.0, 0.95, 0.72, 0.07))
 	draw_circle(sun_center, 74.0, Color(1.0, 0.94, 0.72, 0.24))
 	draw_circle(sun_center, 58.0, Color(1.0, 0.93, 0.68, 0.48))
 	draw_circle(sun_center, 46.0, Color("fff3c4"))
+
+	# Pajaritos cruzando el cielo del amanecer
+	for b in range(4):
+		var bx := fposmod(80.0 + float(b) * 145.0 + clock * (18.0 + float(b) * 3.0), 680.0) - 20.0
+		var by := 52.0 + float(b % 2) * 22.0 + sin(clock * 4.5 + float(b)) * 4.0
+		var flap := sin(clock * 9.0 + float(b) * 1.6) * 3.0
+		draw_line(Vector2(bx - 5.0, by - flap), Vector2(bx, by), Color("3c3452"), 1.5)
+		draw_line(Vector2(bx, by), Vector2(bx + 5.0, by - flap), Color("3c3452"), 1.5)
 
 	# 3. Colinas verdes ondulantes iluminadas por el alba
 	_draw_hill(152.0, 26.0, 0.0085, 0.4, Color("92a155"))
@@ -297,13 +310,32 @@ func _draw_happy_sunrise_epilogue() -> void:
 		if i % 2 == 0:
 			draw_rect(Rect2(cx + 5, cy - 15, 4, 3), Color("fff5c0"))
 
-	# 7. Primer plano: prado verde con flores blancas + valla de madera + gallito al alba
+	# Banderines festivos de colores colgando entre las casitas del pueblo
+	var fest_cols: Array[Color] = [Color("f2c14e"), Color("e85d5d"), Color("4aa8e8"), Color("6bc26b"), Color("fff0a8")]
+	draw_line(Vector2(246, 178), Vector2(532, 176), Color(0.28, 0.22, 0.20, 0.65), 1.0)
+	for f in range(12):
+		var fx := lerpf(256.0, 522.0, float(f) / 11.0)
+		var sag := sin(float(f) / 11.0 * PI) * 9.0
+		draw_colored_polygon(
+			PackedVector2Array([Vector2(fx - 4, 177 + sag), Vector2(fx + 4, 177 + sag), Vector2(fx, 185 + sag)]),
+			fest_cols[f % fest_cols.size()]
+		)
+
+	# 7. Primer plano: prado verde con sombras de la valla y flores blancas + gallito al alba
 	draw_rect(Rect2(0, 224, 640, 136), Color("4f6e33"))
 	draw_rect(Rect2(0, 224, 640, 10), Color("799648"))
+	# Sombras largas de los postes de la valla proyectadas por el sol naciente (como tu referencia!)
+	for sp_i in range(4):
+		var sx := 392.0 + float(sp_i) * 44.0
+		draw_colored_polygon(
+			PackedVector2Array([Vector2(sx, 232), Vector2(sx + 10, 232), Vector2(sx + 38, 250), Vector2(sx + 26, 250)]),
+			Color(0.14, 0.22, 0.12, 0.45)
+		)
 	for fx in range(12, 632, 22):
 		var fy := 230.0 + float((fx * 7) % 16)
-		draw_rect(Rect2(fx, fy, 3, 3), Color("fffdf2"))
-		draw_rect(Rect2(fx + 1, fy + 1, 1, 1), Color("f2c84b"))
+		var sway_f := sin(clock * 2.4 + float(fx) * 0.1) * 1.2
+		draw_rect(Rect2(fx + sway_f, fy, 3, 3), Color("fffdf2"))
+		draw_rect(Rect2(fx + 1 + sway_f, fy + 1, 1, 1), Color("f2c84b"))
 
 	_draw_wooden_fence(392, 184, 4)
 	_draw_pixel_rooster(456, 178)
@@ -352,12 +384,21 @@ func _draw_night_political_epilogue(is_somber: bool) -> void:
 	draw_rect(Rect2(stage_x + 46, stage_y + 11, 80, 2), Color("f2c65a"))
 	draw_rect(Rect2(stage_x + 46, stage_y + 16, 62, 2), Color("f2c65a"))
 
-	# Antorchas flameando a los lados del estrado
+	# Antorchas flameando con haces de luz y chispas nocturnas
 	for tx in [stage_x + 8.0, stage_x + 164.0]:
 		draw_rect(Rect2(tx - 2, stage_y - 24, 4, 24), Color("4a3022"))
 		var fl := 4.0 + sin(clock * 14.0 + tx) * 2.0
+		draw_colored_polygon(
+			PackedVector2Array([Vector2(tx, stage_y - 28), Vector2(tx - 34, stage_y + 38), Vector2(tx + 34, stage_y + 38)]),
+			Color(1.0, 0.64, 0.22, 0.11)
+		)
 		draw_circle(Vector2(tx, stage_y - 28), fl + 3.0, Color(1.0, 0.52, 0.14, 0.45))
 		draw_rect(Rect2(tx - 3, stage_y - 31, 6, 7), Color("ffcf54"))
+		for sp_k in range(3):
+			var sp_p := fposmod(clock * 0.7 + float(sp_k) * 0.33 + tx * 0.01, 1.0)
+			draw_rect(Rect2(tx + sin(clock * 6.0 + float(sp_k)) * 5.0, stage_y - 34.0 - sp_p * 26.0, 2, 2), Color(1.0, 0.78, 0.34, (1.0 - sp_p) * 0.85))
+		# Reflejo cálido de la antorcha sobre el canal de agua nocturno
+		draw_rect(Rect2(tx - 6, 214, 12, 4), Color(1.0, 0.68, 0.24, 0.26))
 
 	# 3 Viejos Políticos con sombreros altos, capas y brazos levantados adjudicándose el crédito
 	var pol_offsets: Array[float] = [42.0, 86.0, 130.0]

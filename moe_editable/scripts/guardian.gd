@@ -153,6 +153,8 @@ func _draw() -> void:
 	elif state == State.STUNNED:
 		tint = Color("7488a4")
 	var bob := sin(clock * 4) * 3
+	# Halo atmosférico suave detrás del Guardián
+	draw_circle(Vector2(0, bob), 24.0 if state == State.SEEK else 19.0, Color(tint.r, tint.g, tint.b, 0.16 if state == State.SEEK else 0.11))
 	if has_node("Visual") and not Engine.is_editor_hint():
 		$Visual.position.y = bob
 		$Visual/Body.color = tint

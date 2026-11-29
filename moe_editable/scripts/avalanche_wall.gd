@@ -81,19 +81,28 @@ func distance_to_player() -> float:
 
 func _draw() -> void:
 	var h := wall_bottom_y - wall_top_y
-	# Masa sólida blanca-azulada de la avalancha detrás del borde
-	draw_rect(Rect2(-540.0, wall_top_y, 534.0, h), Color(0.84, 0.93, 0.99, 0.97))
-	draw_rect(Rect2(-60.0, wall_top_y, 64.0, h), Color(0.95, 0.98, 1.0, 0.92))
-	draw_rect(Rect2(0.0, wall_top_y, 38.0, h), Color(0.75, 0.90, 1.0, 0.28))
+	# Masa colosal con gradiente de profundidad azul glacial -> nieve brillante
+	draw_rect(Rect2(-600.0, wall_top_y, 520.0, h), Color(0.64, 0.80, 0.94, 0.98))
+	draw_rect(Rect2(-90.0, wall_top_y, 88.0, h), Color(0.86, 0.95, 1.0, 0.96))
+	# Nube de ventisca delantera semitransparente que envuelve el borde
+	draw_rect(Rect2(-4.0, wall_top_y, 44.0, h), Color(0.82, 0.94, 1.0, 0.34))
+	draw_rect(Rect2(40.0, wall_top_y, 32.0, h), Color(0.88, 0.96, 1.0, 0.14))
 
-	# Olas rodantes de nieve y rocas en el frente de la avalancha
+	# Olas rodantes gigantes, rocas y cristales de hielo saliendo disparados
 	for i in range(boulders.size()):
 		var b := boulders[i]
-		var roll_y := fposmod(b.y - wall_top_y + clock * (55.0 + float(i % 4) * 20.0), h) + wall_top_y
-		var wobble := sin(clock * 6.5 + b.w) * 10.0
+		var roll_y := fposmod(b.y - wall_top_y + clock * (68.0 + float(i % 4) * 24.0), h) + wall_top_y
+		var wobble := sin(clock * 7.5 + b.w) * 14.0
 		var p := Vector2(b.x + wobble, roll_y)
 		if i % 3 == 0:
-			draw_circle(p, b.z * 0.52, Color(0.28, 0.36, 0.48, 0.92))
+			draw_circle(p + Vector2(-4, 2), b.z * 0.56, Color(0.20, 0.28, 0.40, 0.92))
+			draw_circle(p, b.z * 0.42, Color(0.36, 0.48, 0.62, 0.90))
 		else:
-			draw_circle(p, b.z, Color(0.92, 0.97, 1.0, 0.90))
-			draw_circle(p + Vector2(6, -3), b.z * 0.65, Color(1.0, 1.0, 1.0, 0.72))
+			draw_circle(p + Vector2(-6, 4), b.z * 1.06, Color(0.68, 0.84, 0.96, 0.82))
+			draw_circle(p, b.z, Color(0.94, 0.98, 1.0, 0.94))
+			draw_circle(p + Vector2(8, -4), b.z * 0.62, Color(1.0, 1.0, 1.0, 0.78))
+		# Chispas de hielo adelantándose al muro
+		if i % 2 == 0:
+			var spray_x := fposmod(clock * 140.0 + float(i) * 29.0, 86.0)
+			var spray_a := (1.0 - spray_x / 86.0) * 0.75
+			draw_rect(Rect2(spray_x, roll_y, 5.0, 3.0), Color(0.92, 0.98, 1.0, spray_a))

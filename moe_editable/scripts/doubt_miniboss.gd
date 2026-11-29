@@ -37,6 +37,7 @@ var sweep_dir := -1.0
 var sweep_y := 148.0
 var arena_locked := false
 var intro_seen_once := false
+var hit_ring_timer := 0.0
 var projectiles: Array[Dictionary] = [] # {pos, vel, life}
 
 
@@ -79,6 +80,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	clock += delta
+	hit_ring_timer = maxf(0.0, hit_ring_timer - delta)
 	_update_projectiles(delta)
 
 	if not is_instance_valid(target):
@@ -249,6 +251,7 @@ func take_boss_hit() -> void:
 	if state == State.DEFEATED:
 		return
 	hp = maxi(0, hp - 1)
+	hit_ring_timer = 0.45
 	projectiles.clear()
 	boss_damaged.emit(hp, max_hp)
 	if hp <= 0:
@@ -267,14 +270,23 @@ func _draw() -> void:
 	if state == State.DEFEATED:
 		return
 
-	# Barreras espectrales a ambos lados de la arena durante el enfrentamiento
+	# Barreras espectrales con bruma y destellos rúnicos en los extremos de la arena
 	if arena_locked and not Engine.is_editor_hint():
-		var wall_col := Color(0.86, 0.24, 0.46, 0.42 + 0.16 * sin(clock * 7.0))
+		var wall_a := 0.40 + 0.16 * sin(clock * 7.0)
 		for bx in [arena_left_x, arena_right_x]:
-			var top_l := to_local(Vector2(bx, arena_floor_y - 210.0))
+			var top_l := to_local(Vector2(bx, arena_floor_y - 196.0))
 			var bot_l := to_local(Vector2(bx, arena_floor_y))
-			draw_line(top_l, bot_l, wall_col, 4.0)
-			draw_line(top_l, bot_l, Color(1.0, 0.72, 0.82, 0.65), 1.5)
+			draw_rect(Rect2(top_l.x - 6.0, top_l.y, 12.0, bot_l.y - top_l.y), Color(0.62, 0.14, 0.38, wall_a * 0.28))
+			draw_line(top_l, bot_l, Color(0.92, 0.26, 0.48, wall_a), 3.0)
+			draw_line(top_l, bot_l, Color(1.0, 0.78, 0.88, wall_a * 1.15), 1.2)
+			for r in range(5):
+				var ry := lerpf(bot_l.y - 10.0, top_l.y + 12.0, fposmod(clock * 0.35 + float(r) * 0.2, 1.0))
+				draw_circle(Vector2(top_l.x, ry), 2.5, Color(1.0, 0.72, 0.84, 0.78))
+
+	# Onda de choque dorada al recibir un golpe
+	if hit_ring_timer > 0.0:
+		var prog := 1.0 - (hit_ring_timer / 0.45)
+		draw_arc(Vector2.ZERO, lerpf(16.0, 88.0, prog), 0.0, TAU, 36, Color(1.0, 0.90, 0.48, (1.0 - prog) * 0.9), 3.0)
 
 	# Línea de telegrafiado del Barrido de Rencor
 	if state == State.SWEEP_TELEGRAPH:
@@ -283,39 +295,70 @@ func _draw() -> void:
 		var pulse := 0.45 + 0.45 * absf(sin(clock * 18.0))
 		draw_line(left_local, right_local, Color(1.0, 0.25, 0.36, pulse), 4.0)
 
-	# Proyectiles de Duda
+	# Proyectiles de Duda con halo y estela
 	for pr in projectiles:
 		var lp := to_local(pr["pos"] as Vector2)
-		draw_circle(lp, 9.0, Color(0.75, 0.20, 0.48, 0.32))
-		draw_circle(lp, 5.5, Color(1.0, 0.34, 0.50, 0.96))
-		draw_circle(lp, 2.2, Color(1.0, 0.88, 0.92, 1.0))
+		var vdir := (pr["vel"] as Vector2).normalized()
+		draw_line(lp, lp - vdir * 14.0, Color(0.90, 0.26, 0.56, 0.45), 3.5)
+		draw_circle(lp, 10.5, Color(0.75, 0.20, 0.48, 0.26))
+		draw_circle(lp, 5.8, Color(1.0, 0.34, 0.52, 0.96))
+		draw_circle(lp, 2.3, Color(1.0, 0.90, 0.94, 1.0))
 
-	# Cuerpo espectral del Eco de la Duda
+	# Cuerpo espectral del Eco de la Duda en doble capa con corona rota y motas oscuras
 	var bob := sin(clock * 5.0) * 4.0
+	var sway := sin(clock * 6.5) * 3.0
 	var is_vuln := (state == State.VULNERABLE)
 	var is_hurt := (state == State.HURT_RECOIL)
-	var aura_col := Color(1.0, 0.86, 0.38, 0.35) if is_vuln else Color(0.66, 0.22, 0.84, 0.28)
-	var cloak_col := Color(0.28, 0.42, 0.62, 0.96) if is_vuln else (Color(1.0, 0.8, 0.8, 1.0) if is_hurt else Color(0.16, 0.10, 0.26, 0.98))
-	var core_col := Color(1.0, 0.90, 0.42, 1.0) if is_vuln else Color(1.0, 0.30, 0.46, 0.96)
+	var aura_col := Color(1.0, 0.86, 0.38, 0.36) if is_vuln else Color(0.66, 0.22, 0.84, 0.28)
+	var outer_cloak := Color(0.20, 0.34, 0.54, 0.88) if is_vuln else Color(0.28, 0.12, 0.40, 0.84)
+	var cloak_col := Color(0.30, 0.48, 0.68, 0.98) if is_vuln else (Color(1.0, 0.82, 0.82, 1.0) if is_hurt else Color(0.14, 0.08, 0.24, 0.98))
+	var core_col := Color(1.0, 0.92, 0.45, 1.0) if is_vuln else Color(1.0, 0.30, 0.46, 0.98)
 
-	draw_circle(Vector2(0, bob), 30.0 if is_vuln else 26.0, aura_col)
+	draw_circle(Vector2(0, bob), 40.0 if is_vuln else 34.0, Color(aura_col.r, aura_col.g, aura_col.b, aura_col.a * 0.45))
+	draw_circle(Vector2(0, bob), 28.0 if is_vuln else 24.0, aura_col)
+
+	# Capa exterior ondeante
 	draw_colored_polygon(
 		PackedVector2Array([
-			Vector2(-20, 22 + bob), Vector2(-14, -18 + bob), Vector2(0, -30 + bob),
-			Vector2(14, -18 + bob), Vector2(20, 22 + bob), Vector2(8, 14 + bob),
-			Vector2(0, 24 + bob), Vector2(-8, 14 + bob)
+			Vector2(-25 + sway, 26 + bob), Vector2(-17, -18 + bob), Vector2(0, -33 + bob),
+			Vector2(17, -18 + bob), Vector2(25 + sway, 26 + bob), Vector2(10 + sway * 0.5, 16 + bob),
+			Vector2(0 + sway, 28 + bob), Vector2(-10 + sway * 0.5, 16 + bob)
+		]),
+		outer_cloak
+	)
+	# Silueta interior de arpa sombría
+	draw_colored_polygon(
+		PackedVector2Array([
+			Vector2(-19, 21 + bob), Vector2(-13, -17 + bob), Vector2(0, -29 + bob),
+			Vector2(13, -17 + bob), Vector2(19, 21 + bob), Vector2(7, 13 + bob),
+			Vector2(0, 23 + bob), Vector2(-7, 13 + bob)
 		]),
 		cloak_col
 	)
+	# Corona rota de cristal sobre la cabeza
+	var crown_col := Color(1.0, 0.88, 0.44, 0.95) if is_vuln else Color(0.84, 0.42, 0.96, 0.92)
+	draw_colored_polygon(PackedVector2Array([Vector2(-10, -24 + bob), Vector2(-6, -37 + bob), Vector2(-2, -26 + bob)]), crown_col)
+	draw_colored_polygon(PackedVector2Array([Vector2(2, -26 + bob), Vector2(7, -38 + bob), Vector2(10, -24 + bob)]), crown_col)
+	# Cuerdas rotas doradas vibrando
 	for s in [-1.0, 1.0]:
-		draw_line(Vector2(s * 12.0, -14.0 + bob), Vector2(s * 22.0, 8.0 + bob), Color(0.95, 0.78, 0.36, 0.72), 1.4)
+		var vib := sin(clock * 22.0 + s) * 1.5
+		draw_line(Vector2(s * 12.0, -14.0 + bob), Vector2(s * 24.0 + vib, 10.0 + bob), Color(0.98, 0.82, 0.40, 0.82), 1.6)
+	# Ojos luminosos con halo
+	draw_circle(Vector2(-5.5, -8 + bob), 5.0, Color(core_col.r, core_col.g, core_col.b, 0.35))
+	draw_circle(Vector2(5.5, -8 + bob), 5.0, Color(core_col.r, core_col.g, core_col.b, 0.35))
 	draw_rect(Rect2(-8, -10 + bob, 5, 4), core_col)
 	draw_rect(Rect2(3, -10 + bob, 5, 4), core_col)
 
+	# Motas oscuras orbitando alrededor
+	for m in range(5):
+		var ma := clock * 2.2 + float(m) * (TAU / 5.0)
+		var mp := Vector2(cos(ma) * 32.0, sin(ma) * 18.0 + bob)
+		draw_circle(mp, 2.2, Color(1.0, 0.88, 0.45, 0.78) if is_vuln else Color(0.82, 0.32, 0.92, 0.65))
+
 	if is_vuln:
-		var arrow_y := -42.0 + sin(clock * 10.0) * 4.0
+		var arrow_y := -48.0 + sin(clock * 10.0) * 4.0
 		draw_colored_polygon(
 			PackedVector2Array([Vector2(-7, arrow_y - 6), Vector2(7, arrow_y - 6), Vector2(0, arrow_y + 4)]),
 			Color(1.0, 0.90, 0.42, 0.98)
 		)
-		draw_arc(Vector2(0, bob), 28.0, 0.0, TAU, 32, Color(1.0, 0.90, 0.42, 0.85), 2.0)
+		draw_arc(Vector2(0, bob), 30.0, 0.0, TAU, 32, Color(1.0, 0.90, 0.42, 0.88), 2.2)
