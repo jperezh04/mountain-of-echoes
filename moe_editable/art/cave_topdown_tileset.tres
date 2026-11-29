@@ -1,6 +1,6 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://cgkdf0non2ki1"]
 
-[ext_resource type="Texture2D" path="res://moe_editable/art/cave_topdown_tileset.png" id="1_xvi4l"]
+[ext_resource type="Texture2D" uid="uid://cs2b42xar2s6v" path="res://moe_editable/art/cave_topdown_tileset.png" id="1_xvi4l"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_m4rou"]
 texture = ExtResource("1_xvi4l")

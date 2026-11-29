@@ -113,3 +113,81 @@ static func make_lavender_drone_loop() -> AudioStreamWAV:
 		var pulse := 0.8 + 0.2 * sin((t / total_dur) * TAU * 2.0)
 		buf[i] = (bell + drone * pulse) * 0.55
 	return _pack_pcm16(buf, true)
+
+
+## Voz robótica 8-bit estilo FNaF 2 ("S-A-V-E-T-H-E-M" / Speak & Spell) que pronuncia
+## el timbre formántico de cada letra en inglés al deletrear (T-R-A-I-T-O-R, L-I-A-R, etc.).
+static func make_fnaf_8bit_letter_voice(letter: String) -> AudioStreamWAV:
+	var ch := letter.to_upper().strip_edges()
+	if ch.is_empty():
+		ch = "T"
+	ch = ch[0]
+
+	var dur := 0.26
+	var count := int(MIX_RATE * dur)
+	var buf := PackedFloat32Array()
+	buf.resize(count)
+
+	# Formantes vocales aproximados (F1Inicial, F1Final, F2Inicial, F2Final, RuidoConsonanteInicial)
+	var f1_start := 440.0
+	var f1_end := 340.0
+	var f2_start := 1800.0
+	var f2_end := 2100.0
+	var plosive_noise := 0.0
+	var carrier_hz := 78.0
+
+	match ch:
+		"A": # "EY"
+			f1_start = 480.0; f1_end = 320.0; f2_start = 1850.0; f2_end = 2250.0
+		"E": # "EE"
+			f1_start = 290.0; f1_end = 270.0; f2_start = 2280.0; f2_end = 2320.0
+		"I", "Y": # "AY"
+			f1_start = 720.0; f1_end = 310.0; f2_start = 1180.0; f2_end = 2220.0
+		"O": # "OH"
+			f1_start = 460.0; f1_end = 330.0; f2_start = 820.0; f2_end = 640.0
+		"U", "W": # "Y-OO"
+			f1_start = 330.0; f1_end = 290.0; f2_start = 1950.0; f2_end = 720.0
+		"R": # "AA-ER"
+			f1_start = 620.0; f1_end = 420.0; f2_start = 1150.0; f2_end = 1340.0
+		"L", "M", "N": # "EH-L/M/N"
+			f1_start = 540.0; f1_end = 360.0; f2_start = 1720.0; f2_end = 980.0
+		"T", "D", "C", "G", "P", "B": # Plosive + "EE"
+			f1_start = 300.0; f1_end = 280.0; f2_start = 2180.0; f2_end = 2260.0
+			plosive_noise = 0.55
+		"S", "F", "H": # Fricative + "EH"
+			f1_start = 520.0; f1_end = 480.0; f2_start = 1760.0; f2_end = 1650.0
+			plosive_noise = 0.72
+		_:
+			f1_start = 420.0; f1_end = 350.0; f2_start = 1600.0; f2_end = 1900.0
+
+	var lfsr := int(ch.unicode_at(0) * 193 + 71)
+	for i in range(count):
+		var t := float(i) / float(MIX_RATE)
+		var prog := float(i) / float(count)
+		var env := sin(prog * PI) * exp(-t * 4.2)
+
+		# Portadora robótica grave tipo Atari / Speak & Spell
+		var pitch_mod := carrier_hz + sin(t * TAU * 18.0) * 2.5
+		var saw_carrier := 2.0 * fposmod(t * pitch_mod, 1.0) - 1.0
+		var sq_carrier := 1.0 if sin(t * TAU * pitch_mod) >= 0.0 else -1.0
+
+		# Barrido de los 2 formantes vocales
+		var f1 := lerpf(f1_start, f1_end, prog)
+		var f2 := lerpf(f2_start, f2_end, prog)
+		var form1 := sin(t * TAU * f1) * 0.48
+		var form2 := (1.0 if sin(t * TAU * f2) >= 0.0 else -1.0) * 0.24
+
+		# Ataque consonántico ruidoso 8-bit en los primeros 42 ms
+		var burst := 0.0
+		if prog < 0.17 and plosive_noise > 0.0:
+			lfsr = (lfsr * 1103515245 + 12345) & 0x7fffffff
+			var n_val := (float(lfsr % 1000) / 500.0) - 1.0
+			burst = n_val * plosive_noise * (1.0 - prog / 0.17)
+
+		# Mezcla vocal robótica + bitcrush a niveles discretos de 8-bit
+		var raw: float = ((sq_carrier * 0.32 + saw_carrier * 0.22) * (0.65 + form1) + form1 * 0.45 + form2 + burst) * env
+		var crushed: float = floorf(raw * 10.0) / 10.0
+		buf[i] = clampf(crushed * 0.78, -0.95, 0.95)
+
+	return _pack_pcm16(buf)
+

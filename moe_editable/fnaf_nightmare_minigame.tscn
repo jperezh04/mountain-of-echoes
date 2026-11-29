@@ -1,0 +1,73 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://moe_editable/scripts/level2/fnaf_nightmare_minigame.gd" id="1_fnaf"]
+[ext_resource type="PackedScene" path="res://moe_editable/prefabs/level2/murmur_boid.tscn" id="2_mboid"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_nplayer"]
+radius = 9.0
+
+[node name="FnafNightmareMinigame" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_fnaf")
+
+[node name="NightmarePlayer" type="CharacterBody2D" parent="."]
+position = Vector2(320, 184)
+collision_layer = 2
+collision_mask = 1
+motion_mode = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="NightmarePlayer"]
+shape = SubResource("CircleShape2D_nplayer")
+
+[node name="MurmurSwarm" type="Node2D" parent="."]
+
+[node name="MurmurBoid_01" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
+position = Vector2(88, 76)
+murmur_text = "«¡Hermano de asesino!»"
+
+[node name="MurmurBoid_02" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
+position = Vector2(118, 96)
+murmur_text = "«¡Abel mató a su amigo!»"
+
+[node name="MurmurBoid_03" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
+position = Vector2(76, 114)
+murmur_text = "«¡Robaron nuestra lluvia!»"
+
+[node name="MurmurBoid_04" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
+position = Vector2(548, 78)
+murmur_text = "«¡El Consejo tenía razón!»"
+
+[node name="MurmurBoid_05" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
+position = Vector2(520, 102)
+murmur_text = "«¡Huyeron como cobardes!»"
+
+[node name="MurmurBoid_06" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
+position = Vector2(562, 118)
+murmur_text = "«¡Rompieron el Pacto!»"
+
+[node name="MurmurBoid_07" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
+position = Vector2(96, 286)
+murmur_text = "«¡Nos dejaron morir de sed!»"
+
+[node name="MurmurBoid_08" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
+position = Vector2(132, 300)
+murmur_text = "«¡Traidores del valle!»"
+
+[node name="MurmurBoid_09" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
+position = Vector2(540, 284)
+murmur_text = "«¡Culpables de la escarcha!»"
+
+[node name="MurmurBoid_10" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
+position = Vector2(506, 302)
+murmur_text = "«¡Fuera de nuestro pueblo!»"
+
+[node name="Audio" type="Node" parent="."]
+
+[node name="Sfx" type="AudioStreamPlayer" parent="Audio"]
+volume_db = -8.0
+
+[node name="Drone" type="AudioStreamPlayer" parent="Audio"]
+volume_db = -11.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 25

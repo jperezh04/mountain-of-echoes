@@ -4,6 +4,7 @@ extends Node2D
 ## definen el laberinto, colisiones, rutas A*, reliquias, trampas de rencor y zonas instakill.
 
 const PlatformerPlayerScript = preload("res://moe_editable/scripts/player.gd")
+const FnafNightmareScene = preload("res://moe_editable/fnaf_nightmare_minigame.tscn")
 const SNOW_LEVEL_PATH := "res://moe_editable/snow_level.tscn"
 const MAIN_MENU_PATH := "res://moe_editable/ui/main_menu.tscn"
 
@@ -16,6 +17,7 @@ const FONT_SANS_PATH := "res://moe_editable/ui/fonts/SpaceGrotesk.ttf"
 @export var total_required_runes: int = 3
 @export var darkness_color: Color = Color(0.052, 0.048, 0.095, 1.0)
 @export var enable_fog_particles: bool = true
+@export_range(0.0, 1.0, 0.001) var fnaf_minigame_chance: float = 0.01 ## 0.01 = 1/100 (0.001 = 1/1000). Pulsa [F4] en juego para forzarlo al 100%.
 
 @onready var walkways: TileMapLayer = $Walkways
 @onready var abyss_cliffs: TileMapLayer = $AbyssCliffs
@@ -590,7 +592,7 @@ func _on_interactable_entered(body: Node2D, item: AbyssInteractable) -> void:
 			player.grant_permanent_shield()
 			player.refill_warmth(1.0)
 			_play_sfx(preload("res://moe_editable/audio/power_up.wav"))
-			_show_notice("🛡 AMULETO DE TU HERMANO OBTENIDO · Escudo Permanente activo (persiste al Nivel 3+)", 4.8)
+			_show_notice("🛡 AMULETO DE ABEL OBTENIDO · Escudo Permanente + Prueba grabada contra el Consejo", 5.0)
 
 		"light_boost":
 			if item.activated:
@@ -665,20 +667,21 @@ func _on_hideout_exited(body: Node2D, _item: AbyssInteractable) -> void:
 
 
 func _trigger_rancor_trap(item: AbyssInteractable) -> void:
+	PlatformerPlayerScript.rancor_traps_triggered += 1
 	player.trigger_rancor_panic(5.5)
 	shadow.enrage_to_position(item.global_position, 6.0)
 	_play_sfx(rancor_chord_stream)
 
 	rancor_art_id = clampi(item.rune_id, 1, 3)
-	var t_title := item.title_text if item.title_text != "" else "ECO DE RENCOR — RECUERDO AMARGO"
+	var t_title := item.title_text if item.title_text != "" else "ECO DE RENCOR — LA MENTIRA DEL CONSEJO"
 	var t_body := item.lore_text if item.lore_text != "" else (
-		"«¡Seguro fue su hermano! ¡Nadie más estaba cerca!» — Sin una sola prueba, medio pueblo que ni nos conocía empezó a tratarnos como basura."
+		"«¡El Consejo lo confirmó! ¡Abel causó la muerte de su mejor amigo cuando lo descubrió robando el agua, rompió el Pacto del Eco y huyó a la montaña para dejarnos morir de sed!»"
 	)
 	lbl_rancor_title.text = "⚠  " + t_title
-	lbl_rancor_body.text = t_body + "\n[Tu luz tiembla por la frustración · ¡La Sombra escuchó el eco!]"
+	lbl_rancor_body.text = t_body + "\n[El rencor hace temblar tu luz · ¡La Sombra escuchó el eco!]"
 	rancor_flash_panel.visible = true
 	rancor_art_canvas.queue_redraw()
-	rancor_flash_timer = 3.2
+	rancor_flash_timer = 3.6
 
 
 func _open_rune_flashback(item: AbyssInteractable) -> void:
@@ -688,17 +691,17 @@ func _open_rune_flashback(item: AbyssInteractable) -> void:
 	shadow.set_physics_process(false)
 
 	current_lore_art_mode = clampi(item.rune_id, 1, 3)
-	lbl_lore_kicker.text = "RUNA DE MEMORIA %d / %d  ·  VÍNCULOS EN EL PUEBLO" % [runes_collected, total_required_runes]
+	lbl_lore_kicker.text = "RUNA DE MEMORIA %d / %d  ·  EL PACTO DEL ECO Y LA VERDAD DE ABEL" % [runes_collected, total_required_runes]
 
 	var default_titles := {
-		1: "I. Los Padres y el Amigo que Perdimos",
-		2: "II. Los Niños que No Nos Miraban con Odio",
-		3: "III. Un Sistema Podrido que Alguien Debe Cambiar",
+		1: "I. El Pacto Roto y la Trampa contra Abel",
+		2: "II. El Odio del Pueblo y la Luz en los Niños",
+		3: "III. Las Pruebas contra el Consejo Corrupto",
 	}
 	var default_bodies := {
-		1: "Cuando el mejor amigo de mi hermano falleció, mi hermano fue quien más sufrió su partida. Jamás hubo pruebas en su contra, pero al consejo le convenía señalar a alguien... Aun así, en ese valle siguen nuestros padres y cada rincón donde nuestro amigo fue feliz.",
-		2: "La parte del pueblo que ni siquiera nos conocía nos cerró las puertas y murmuró pestes a nuestro paso. Da rabia recordarlo... pero entre tanta hostilidad, los niños pequeños aún se acercaban a saludarnos sin prejuicios, ajenos al veneno de los mayores.",
-		3: "No todos en ese pueblo merecen pagar los platos rotos de una política corrupta. Pero si esos niños crecen bajo los mismos líderes déspotas de hoy, terminarán corrompiéndose igual. Si queremos un futuro distinto para ellos, alguien tendrá que romper ese ciclo.",
+		1: "«Los poderosos siempre han sabido que quien administra la sed gobierna las conciencias —escribió mi hermano Abel—. Cuando mi mejor amigo descubrió cómo el Consejo acaparaba el agua y cayó en aquel derrumbe, me culparon de su muerte y de romper el Pacto. Pero un hombre no sube a la montaña para huir del juicio de los hipócritas, sino para responder ante lo que ama.»",
+		2: "«Me dolía ver a desconocidos cerrarnos la puerta, hermano. Pero entonces miraba a los niños en la calle: ellos no llevan aún la ponzoña de sus mayores. Como en los viejos escritos, un solo recuerdo justo sembrado en el corazón de un niño junto a la piedra basta para que mañana no se convierta en un déspota.»",
+		3: "«Ante la mentira organizada hay dos derrotas posibles: callar para que los falsos salvadores disfracen la lluvia como parte de su plan, o llenarse de tanto rencor que uno termine deseando la sequía. La única victoria real es recuperar mi Amuleto en el Sur y bajar con la verdad en una mano y el agua en la otra.»",
 	}
 	lbl_lore_title.text = item.title_text if item.title_text != "" else String(default_titles.get(current_lore_art_mode, "Vínculo Recordado"))
 	lbl_lore_body.text = item.lore_text if item.lore_text != "" else String(default_bodies.get(current_lore_art_mode, ""))
@@ -717,16 +720,32 @@ func _open_ending_sequence() -> void:
 	shadow.set_physics_process(false)
 	_play_sfx(preload("res://moe_editable/audio/power_up.wav"))
 
-	current_lore_art_mode = 4
-	lbl_lore_kicker.text = "UMBRAL DEL ABISMO SUPERADO  ·  EL INICIO REAL DE LA TRAVESÍA"
-	lbl_lore_title.text = "La Promesa a Mi Hermano y la Semilla del Cambio"
-	lbl_lore_body.text = (
-		"«Sé cuánto te frustra, hermano —me dijo antes de partir—. Sé el rencor que da ver cómo nos tratan quienes ni nos conocen. Pero no busques venganza ni los dejes atrás por eso: hazlo por nuestros padres y por la memoria de mi mejor amigo.»\n\n"
-		+ "Todavía guardo rencor, y sé que hoy subo sobre todo por cumplir el deseo de mi hermano... Pero al ver la esperanza en esos niños atrapados bajo un sistema corrupto, comprendí que quizá el cambio deba empezar conmigo —tal vez guiando algún día a ese pueblo para que nadie vuelva a sufrir esa injusticia."
-	)
-	lbl_lore_prompt.text = "[ENTER / ESPACIO] Ascender al Nivel 03   ·   [R] Rejugar Nivel 02   ·   [Q] Menú"
+	# Por defecto, si encontró el Amuleto de Abel y no cayó en muchas trampas de rencor, apunta a revelar la verdad
+	PlatformerPlayerScript.decision_expose_council = PlatformerPlayerScript.shield_unlocked or PlatformerPlayerScript.rancor_traps_triggered < 2
+	PlatformerPlayerScript.choice_made_in_abyss = true
+	_refresh_ending_choice_modal_text()
 	lore_modal.visible = true
 	lore_art_canvas.queue_redraw()
+
+
+func _refresh_ending_choice_modal_text() -> void:
+	current_lore_art_mode = 4
+	var has_proof := PlatformerPlayerScript.shield_unlocked
+	var proof_tag := "✓ TIENES EL AMULETO/TESTIMONIO DE ABEL" if has_proof else "⚠ NO RECUPERASTE EL AMULETO DE ABEL EN EL SUR"
+	var choice_tag := (
+		"DECISIÓN ACTUAL [1]: Exponer y destituir a los políticos partiendo desde los niños"
+		if PlatformerPlayerScript.decision_expose_council
+		else "DECISIÓN ACTUAL [2]: Subir solo por mis padres y callar por rencor al pueblo"
+	)
+	lbl_lore_kicker.text = "DECISIÓN DE FINAL EN EL UMBRAL  ·  " + proof_tag
+	lbl_lore_title.text = "¿Qué Harás Cuando la Lluvia Regrese al Valle?"
+	lbl_lore_body.text = (
+		"Has reunido las 3 Runas de Abel. Arriba espera el Santuario de la Cumbre para descongelar las nubes, pero el destino del pueblo depende de tu decisión:\n"
+		+ "• Pulsa [1] VÍA DE LA VERDAD: Confiar en la esperanza de los niños y mostrar las pruebas de Abel para destituir a los políticos corruptos que engañaron al valle.\n"
+		+ "• Pulsa [2] VÍA DEL RENCOR: Salvar solo los recuerdos de tus padres y darle la espalda al pueblo que los trató como criminales (los políticos seguirán en el poder).\n"
+		+ "➜ " + choice_tag
+	)
+	lbl_lore_prompt.text = "[1] Vía Verdad (Destituir Políticos) · [2] Vía Rencor · [ENTER/ESPACIO] Ascender al Nivel 03"
 
 
 func _close_lore_modal() -> void:
@@ -780,12 +799,12 @@ func _on_player_died(cause: String) -> void:
 	lbl_death_footer.text = ""
 
 	var village_lines := [
-		"«Mírenlo... el hermano del acusado. Esa familia solo trajo ruina a nuestro pueblo...»",
-		"«Aunque no lo probaran en el juicio, algo habrán hecho. Mejor tenerlos lejos de aquí...»",
+		"«Mírenlo... el hermano de Abel. Primero matan a su amigo para ocultar que robaron el agua, rompen el Pacto y luego huyen a la montaña...»",
+		"«El Consejo nos advirtió sobre esa familia: por culpa de Abel la montaña congeló las nubes y nos dejó morir de sed...»",
 	]
 	var brother_lines := [
-		"«No dejes que sus mentiras apaguen quién eres, hermano... Hazlo por mamá y papá. Aún te queda aliento: levántate.»",
-		"«Sé que da rabia salvar a quienes nos juzgan sin conocernos... pero esos niños merecen un mañana distinto. No te rindas aquí.»",
+		"«Quien empieza por mentirse a sí mismo termina por no distinguir ninguna verdad a su alrededor... No los odies por su ceguera, hermano; el hielo que cargan ya es su castigo. Levántate.»",
+		"«Es fácil amar a los hombres en sueños, pero qué duro es no aborrecerlos cuando te condenan sin conocerte... Aun así, no apagues tu farol por ellos. Mamá y papá esperan la lluvia.»",
 	]
 	var v_text: String = village_lines[(deaths_count - 1) % village_lines.size()]
 	var b_text: String = brother_lines[(deaths_count - 1) % brother_lines.size()]
@@ -802,7 +821,48 @@ func _on_player_died(cause: String) -> void:
 			lbl_death_footer.text = "HAS CAÍDO EN EL ABISMO (0 VIDAS)  ·  [R] Reintentar Nivel 02  ·  [Q] Menú Principal"
 		return
 
-	_run_death_voice_typewriter(my_seq, v_text, b_text)
+	# Probabilidad rara estilo Easter Egg de FNaF 2 (por defecto 1/100 = 0.01, editable en el Inspector)
+	if randf() < fnaf_minigame_chance:
+		death_overlay.visible = false
+		_launch_fnaf_death_minigame(my_seq, v_text, b_text)
+	else:
+		_run_death_voice_typewriter(my_seq, v_text, b_text)
+
+
+func _launch_fnaf_death_minigame(seq_id: int, v_text: String, b_text: String) -> void:
+	if not FnafNightmareScene:
+		death_overlay.visible = true
+		_run_death_voice_typewriter(seq_id, v_text, b_text)
+		return
+
+	if music_player:
+		music_player.stream_paused = true
+
+	var fnaf_layer := CanvasLayer.new()
+	fnaf_layer.name = "FnafNightmareOverlay"
+	fnaf_layer.layer = 30
+	add_child(fnaf_layer)
+
+	var minigame := FnafNightmareScene.instantiate() as FnafNightmareMinigame
+	minigame.is_standalone = false
+	fnaf_layer.add_child(minigame)
+
+	minigame.nightmare_finished.connect(func(survived: bool) -> void:
+		if is_instance_valid(fnaf_layer):
+			fnaf_layer.queue_free()
+		if music_player:
+			music_player.stream_paused = false
+		if seq_id != death_seq_id or not is_inside_tree():
+			return
+		if survived:
+			# ¡Sobrevivió al enjambre Boids de calumnias en la pesadilla FNaF! Recupera el aliento/vida
+			lives = mini(starting_lives, lives + 1)
+			_finish_respawn_from_death()
+			_show_notice("✦ Venciste la Pesadilla de los Murmullos · El eco de Abel restauró tu vida (♥x%d)" % lives, 4.2)
+		else:
+			death_overlay.visible = true
+			_run_death_voice_typewriter(seq_id, v_text, b_text)
+	)
 
 
 func _run_death_voice_typewriter(seq_id: int, v_text: String, b_text: String) -> void:
@@ -917,6 +977,20 @@ func _update_hud() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if in_lore_modal:
+		if modal_is_ending and event is InputEventKey and event.pressed and not event.echo:
+			var k_choice: int = event.keycode if event.keycode != 0 else event.physical_keycode
+			if k_choice == KEY_1 or k_choice == KEY_KP_1:
+				get_viewport().set_input_as_handled()
+				PlatformerPlayerScript.decision_expose_council = true
+				_play_sfx(preload("res://moe_editable/audio/coin.wav"))
+				_refresh_ending_choice_modal_text()
+				return
+			elif k_choice == KEY_2 or k_choice == KEY_KP_2:
+				get_viewport().set_input_as_handled()
+				PlatformerPlayerScript.decision_expose_council = false
+				_play_sfx(preload("res://moe_editable/audio/coin.wav"))
+				_refresh_ending_choice_modal_text()
+				return
 		if event.is_action_pressed("moee_accept"):
 			get_viewport().set_input_as_handled()
 			_close_lore_modal()
@@ -957,6 +1031,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			lbl_debug.visible = debug_visible
 		shadow.set_debug_draw(debug_visible)
 
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k_f4: int = event.keycode if event.keycode != 0 else event.physical_keycode
+		if k_f4 == KEY_F4 and not has_node("FnafNightmareOverlay"):
+			get_viewport().set_input_as_handled()
+			_force_fnaf_minigame_for_demo()
+			return
+
 	if event.is_action_pressed("moee_mute"):
 		muted = not muted
 		if music_player:
@@ -983,6 +1064,34 @@ func _return_to_main_menu() -> void:
 	paused = false
 	get_tree().paused = false
 	get_tree().change_scene_to_file(MAIN_MENU_PATH)
+
+
+func _force_fnaf_minigame_for_demo() -> void:
+	if not FnafNightmareScene or has_node("FnafNightmareOverlay"):
+		return
+	player.locked = true
+	shadow.set_physics_process(false)
+	if music_player:
+		music_player.stream_paused = true
+
+	var fnaf_layer := CanvasLayer.new()
+	fnaf_layer.name = "FnafNightmareOverlay"
+	fnaf_layer.layer = 30
+	add_child(fnaf_layer)
+
+	var minigame := FnafNightmareScene.instantiate() as FnafNightmareMinigame
+	minigame.is_standalone = false
+	fnaf_layer.add_child(minigame)
+
+	minigame.nightmare_finished.connect(func(_survived: bool) -> void:
+		if is_instance_valid(fnaf_layer):
+			fnaf_layer.queue_free()
+		if music_player:
+			music_player.stream_paused = false
+		player.locked = false
+		player.invulnerable_timer = 1.8
+		shadow.set_physics_process(true)
+	)
 
 
 # =============================================================================

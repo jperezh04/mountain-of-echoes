@@ -341,8 +341,48 @@ func _finish() -> void:
 		guardian.set_physics_process(false)
 	if is_instance_valid(shadow):
 		shadow.deactivate_shadow()
+
+	var has_abel_proof: bool = ("shield_unlocked" in player and player.shield_unlocked) or (echoes >= 5)
+	var expose_council: bool = ("decision_expose_council" in player and player.decision_expose_council)
+	var rancor_cnt: int = player.rancor_traps_triggered if "rancor_traps_triggered" in player else 0
+
+	var ending_header := ""
+	var ending_story := ""
+	if expose_council and has_abel_proof:
+		ending_header = "★ FINAL VERDADERO (1/3): LA CAÍDA DEL CONSEJO Y EL RENACER DEL PACTO"
+		ending_story = (
+			"Al sonar el Arpa en el Santuario, las nubes congeladas se abren y la lluvia vuelve al valle. "
+			+ "Junto a Abel muestras el Amuleto y los Ecos grabados: partiendo desde los niños —los primeros en escuchar sin prejuicios—, "
+			+ "todo el pueblo descubre que los políticos acapararon el agua, provocaron la tragedia del mejor amigo de Abel y mintieron sobre su huida.\n"
+			+ "Los antiguos políticos quedan en evidencia, son destituidos con su final merecido, y Abel ve por fin a un pueblo feliz, agradecido y libre."
+		)
+	elif not expose_council and rancor_cnt >= 2:
+		ending_header = "🌑 FINAL SOMBRÍO (3/3): EL ECO HELADO DEL RENCOR"
+		ending_story = (
+			"Desatas una tormenta sobre la cumbre para devolver el agua por tus padres, pero el rencor por las calumnias contra Abel pesó más.\n"
+			+ "Guardas silencio y te marchas con tu familia lejos del valle. Sin nadie que muestre la verdad, los políticos corruptos "
+			+ "se adueñan del relato y el pueblo queda atrapado bajo su propia ceguera."
+		)
+	else:
+		ending_header = "⚖ FINAL POLÍTICO (2/3): LA LLUVIA DISFRAZADA POR LOS DÉSPOTAS"
+		ending_story = (
+			"La lluvia regresa al valle y salvas el hogar de tus padres, pero sin exponer el Amuleto de Abel ante el pueblo, "
+			+ "los políticos corruptos del Consejo disfrazan el milagro diciendo que todo fue parte de su plan.\n"
+			+ "Los mismos déspotas conservan el poder sobre los niños. [Pista: Recupera el Amuleto de Abel en el Sur del Nivel 02 y elige [1] para destituirlos]."
+		)
+
+	win_panel.offset_left = 54.0
+	win_panel.offset_top = 62.0
+	win_panel.offset_right = 746.0
+	win_panel.offset_bottom = 396.0
+	win_label.offset_left = 18.0
+	win_label.offset_top = 14.0
+	win_label.offset_right = 674.0
+	win_label.offset_bottom = 320.0
+	win_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	win_label.add_theme_font_size_override("font_size", 13)
 	win_panel.show()
-	win_label.text = "EL ECO HA DESPERTADO\n\nSantuario restaurado · Nivel completado\n\nTiempo %02d:%02d  ·  Runas x%d  ·  Ecos x%d  ·  Reintentos %d\nEstilo de juego: %s\n\n[R] Volver a ascender   ·   [Q] Menú Principal" % [
-		int(elapsed) / 60, int(elapsed) % 60, runes, echoes, deaths, telemetry.current_profile
+	win_label.text = "%s\n\n%s\n\nTiempo %02d:%02d  ·  Runas x%d  ·  Ecos x%d  ·  Reintentos %d  ·  Estilo: %s\n[R] Volver a ascender   ·   [Q] Menú Principal" % [
+		ending_header, ending_story, int(elapsed) / 60, int(elapsed) % 60, runes, echoes, deaths, telemetry.current_profile
 	]
 	_play(preload("res://moe_editable/audio/power_up.wav"))
