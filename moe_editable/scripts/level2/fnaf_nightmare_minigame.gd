@@ -19,13 +19,13 @@ const SPELLED_WORDS_EN := [
 ]
 
 @export_group("Parámetros de Pesadilla 8-Bit FNaF")
-@export var survival_duration: float = 10.5
+@export var survival_duration: float = 12.5
 @export var player_move_speed: float = 108.0
 @export var flashlight_range: float = 185.0
 @export var flashlight_half_angle_deg: float = 31.0
 @export var harp_pulse_cooldown: float = 2.6
 @export var harp_pulse_radius: float = 135.0
-@export var letter_spell_interval: float = 0.44
+@export var letter_spell_interval: float = 1.45 ## Deletreo lento y pesado: 1 sola palabra por minijuego
 
 @onready var player_node: CharacterBody2D = $NightmarePlayer
 @onready var boids_container: Node2D = $MurmurSwarm
@@ -42,11 +42,11 @@ var aim_dir: Vector2 = Vector2.RIGHT
 var player_walk_clock: float = 0.0
 var player_is_moving: bool = false
 
-# Estado del deletreo robótico en inglés estilo FNaF 2 (T - R - A - I - T - O - R)
-var current_word_idx: int = 0
+# Estado del deletreo robótico en inglés estilo FNaF 2 (1 sola palabra elegida al azar por minijuego)
+var chosen_word: String = "TRAITOR"
 var current_letter_idx: int = 0
-var spell_timer: float = 0.25
-var word_hold_timer: float = 0.0
+var spell_timer: float = 0.65
+var spelling_completed: bool = false
 var spelled_display_text: String = ""
 var letter_voice_cache: Dictionary = {}
 
@@ -75,9 +75,10 @@ func _ready() -> void:
 		get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 
 	time_remaining = survival_duration
-	current_word_idx = 0
+	chosen_word = SPELLED_WORDS_EN[randi() % SPELLED_WORDS_EN.size()]
 	current_letter_idx = 0
-	spell_timer = 0.20
+	spelling_completed = false
+	spell_timer = 0.65
 
 	_setup_audio()
 	_setup_boids_swarm()
@@ -203,35 +204,25 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_english_letter_spelling(delta: float) -> void:
-	var word: String = SPELLED_WORDS_EN[current_word_idx % SPELLED_WORDS_EN.size()]
-
-	if word_hold_timer > 0.0:
-		word_hold_timer -= delta
-		if word_hold_timer <= 0.0:
-			current_word_idx = (current_word_idx + 1) % SPELLED_WORDS_EN.size()
-			current_letter_idx = 0
-			spelled_display_text = ""
-			if lbl_spelled_word:
-				lbl_spelled_word.text = ""
-			static_glitch_alpha = 0.36
-			spell_timer = 0.18
+	if spelling_completed:
 		return
 
 	spell_timer -= delta
 	if spell_timer <= 0.0:
 		spell_timer = letter_spell_interval
-		if current_letter_idx < word.length():
-			var ch: String = word[current_letter_idx]
+		if current_letter_idx < chosen_word.length():
+			var ch: String = chosen_word[current_letter_idx]
 			current_letter_idx += 1
-			var letters :=PackedStringArray()
+			var letters := PackedStringArray()
 			for i in range(current_letter_idx):
-				letters.append(word[i])
+				letters.append(chosen_word[i])
 			spelled_display_text = " - ".join(letters)
 			if lbl_spelled_word:
 				lbl_spelled_word.text = spelled_display_text
 			_play_letter_phoneme(ch)
-			if current_letter_idx >= word.length():
-				word_hold_timer = 0.92
+			if current_letter_idx >= chosen_word.length():
+				# Ya deletreó la única palabra de este minijuego: queda fija en pantalla
+				spelling_completed = true
 
 
 func _play_letter_phoneme(ch: String) -> void:
@@ -242,7 +233,8 @@ func _play_letter_phoneme(ch: String) -> void:
 		stream = AbyssVoiceSynth.make_fnaf_8bit_letter_voice(ch)
 		letter_voice_cache[ch] = stream
 	sfx_player.stream = stream
-	sfx_player.pitch_scale = randf_range(0.94, 1.04)
+	sfx_player.pitch_scale = 0.86
+	sfx_player.volume_db = -3.5
 	sfx_player.play()
 
 

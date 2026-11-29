@@ -45,6 +45,28 @@ var has_cat_skin := false
 var shield_active := false
 var _default_frames: SpriteFrames = null
 
+# Efectos ambientales (hielo, ráfagas, corrientes) aportados por zonas del nivel.
+# Cada zona registra su efecto con una clave única: { "slip": float, "wind": float, "lift": float }
+var env_effects: Dictionary = {}
+var slip_scale := 1.0      # 1 = suelo normal; < 1 = hielo resbaladizo
+var wind_push := 0.0       # px/s añadidos al desplazamiento horizontal
+var lift_speed := 0.0      # > 0 = corriente ascendente (velocidad objetivo hacia arriba)
+
+func set_env_effect(key: int, effect: Dictionary) -> void:
+	env_effects[key] = effect
+
+func clear_env_effect(key: int) -> void:
+	env_effects.erase(key)
+
+func _refresh_env_effects() -> void:
+	slip_scale = 1.0
+	wind_push = 0.0
+	lift_speed = 0.0
+	for effect in env_effects.values():
+		slip_scale = minf(slip_scale, float(effect.get("slip", 1.0)))
+		wind_push += float(effect.get("wind", 0.0))
+		lift_speed = maxf(lift_speed, float(effect.get("lift", 0.0)))
+
 func _ready() -> void:
 	spawn = global_position
 	shield_active = shield_unlocked
@@ -145,6 +167,7 @@ func _physics_process(delta: float) -> void:
 	var on_floor := is_on_floor()
 	coyote = 0.11 if on_floor else maxf(0, coyote - delta)
 	buffer = maxf(0, buffer - delta)
+	_refresh_env_effects()
 
 	# Suavizado de la escala de gravedad adaptativa
 	gravity_scale = move_toward(gravity_scale, target_gravity_scale, 0.8 * delta)
@@ -181,18 +204,29 @@ func _physics_process(delta: float) -> void:
 			ghost_timer = 0.04
 			_spawn_dash_ghost()
 	else:
-		velocity.x = move_toward(velocity.x, axis * speed, 1600 * delta)
+		# El hielo reduce la aceleración horizontal: cuesta arrancar y frenar.
+		velocity.x = move_toward(velocity.x, axis * speed, 1600 * delta * slip_scale)
 		var current_gravity := gravity * gravity_scale
 		velocity.y = minf(780, velocity.y + current_gravity * delta)
+		if lift_speed > 0.0:
+			# Corriente ascendente: empuja hacia arriba hasta una velocidad objetivo.
+			velocity.y = move_toward(velocity.y, -lift_speed, 2600.0 * delta)
 		if coyote > 0 and buffer > 0:
 			velocity.y = -jump_speed
 			coyote = 0
 			buffer = 0
 			jumped.emit()
-		if Input.is_action_just_released("moee_jump") and velocity.y < -220:
+		if Input.is_action_just_released("moee_jump") and velocity.y < -220 and lift_speed <= 0.0:
 			velocity.y = -220
 
+	# Las ráfagas desplazan sin alterar la velocidad que controla el jugador.
+	var wind_applied := wind_push if dash_time <= 0 else 0.0
+	velocity.x += wind_applied
 	move_and_slide()
+	if is_on_wall():
+		velocity.x = 0.0
+	else:
+		velocity.x -= wind_applied
 	if velocity.y < 0:
 		coyote = 0
 
@@ -261,6 +295,8 @@ func take_hit(force := false) -> void:
 	dash_time = 0
 	coyote = 0
 	buffer = 0
+	env_effects.clear()
+	_refresh_env_effects()
 	invulnerable = 1.6
 	shake_camera(6.0, 0.25)
 	camera.reset_smoothing()

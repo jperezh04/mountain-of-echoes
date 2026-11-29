@@ -115,79 +115,145 @@ static func make_lavender_drone_loop() -> AudioStreamWAV:
 	return _pack_pcm16(buf, true)
 
 
-## Voz robótica 8-bit estilo FNaF 2 ("S-A-V-E-T-H-E-M" / Speak & Spell) que pronuncia
-## el timbre formántico de cada letra en inglés al deletrear (T-R-A-I-T-O-R, L-I-A-R, etc.).
+## Voz robótica grave y ultra-definida estilo FNaF 2 ("S-A-V-E-T-H-E-M" / Síntesis Formántica Klatt/SAM).
+## Utiliza un tren de pulsos glotales graves (F0 = 62 Hz -> 56 Hz) con reinicio de fase por período
+## que excita 3 formantes vocales exactos (F1, F2, F3) + consonantes articuladas para que cada
+## letra en inglés (T-R-A-I-T-O-R, L-I-A-R, G-U-I-L-T-Y) suene profunda, grave y nítida.
 static func make_fnaf_8bit_letter_voice(letter: String) -> AudioStreamWAV:
 	var ch := letter.to_upper().strip_edges()
 	if ch.is_empty():
 		ch = "T"
 	ch = ch[0]
 
-	var dur := 0.26
+	var dur := 0.54
 	var count := int(MIX_RATE * dur)
 	var buf := PackedFloat32Array()
 	buf.resize(count)
 
-	# Formantes vocales aproximados (F1Inicial, F1Final, F2Inicial, F2Final, RuidoConsonanteInicial)
-	var f1_start := 440.0
-	var f1_end := 340.0
-	var f2_start := 1800.0
-	var f2_end := 2100.0
-	var plosive_noise := 0.0
-	var carrier_hz := 78.0
+	# Parámetros fonéticos de 3 formantes (F1, F2, F3 inicial y final) + ataque consonántico
+	var f1_a := 450.0; var f1_b := 320.0
+	var f2_a := 1800.0; var f2_b := 2200.0
+	var f3_a := 2550.0; var f3_b := 2850.0
+	var cons_dur_ratio := 0.0
+	var cons_freq := 2600.0
+	var cons_noise_amp := 0.0
+	var cons_voiced := false
 
 	match ch:
-		"A": # "EY"
-			f1_start = 480.0; f1_end = 320.0; f2_start = 1850.0; f2_end = 2250.0
-		"E": # "EE"
-			f1_start = 290.0; f1_end = 270.0; f2_start = 2280.0; f2_end = 2320.0
-		"I", "Y": # "AY"
-			f1_start = 720.0; f1_end = 310.0; f2_start = 1180.0; f2_end = 2220.0
-		"O": # "OH"
-			f1_start = 460.0; f1_end = 330.0; f2_start = 820.0; f2_end = 640.0
-		"U", "W": # "Y-OO"
-			f1_start = 330.0; f1_end = 290.0; f2_start = 1950.0; f2_end = 720.0
-		"R": # "AA-ER"
-			f1_start = 620.0; f1_end = 420.0; f2_start = 1150.0; f2_end = 1340.0
-		"L", "M", "N": # "EH-L/M/N"
-			f1_start = 540.0; f1_end = 360.0; f2_start = 1720.0; f2_end = 980.0
-		"T", "D", "C", "G", "P", "B": # Plosive + "EE"
-			f1_start = 300.0; f1_end = 280.0; f2_start = 2180.0; f2_end = 2260.0
-			plosive_noise = 0.55
-		"S", "F", "H": # Fricative + "EH"
-			f1_start = 520.0; f1_end = 480.0; f2_start = 1760.0; f2_end = 1650.0
-			plosive_noise = 0.72
-		_:
-			f1_start = 420.0; f1_end = 350.0; f2_start = 1600.0; f2_end = 1900.0
+		"A": # /eɪ/ ("EY")
+			f1_a = 520.0; f1_b = 290.0
+			f2_a = 1860.0; f2_b = 2310.0
+			f3_a = 2520.0; f3_b = 2940.0
+		"E": # /iː/ ("EE")
+			f1_a = 275.0; f1_b = 265.0
+			f2_a = 2290.0; f2_b = 2340.0
+			f3_a = 3010.0; f3_b = 3050.0
+		"I": # /aɪ/ ("AY")
+			f1_a = 750.0; f1_b = 290.0
+			f2_a = 1180.0; f2_b = 2280.0
+			f3_a = 2460.0; f3_b = 2920.0
+		"O": # /oʊ/ ("OH-OO")
+			f1_a = 490.0; f1_b = 310.0
+			f2_a = 860.0; f2_b = 610.0
+			f3_a = 2380.0; f3_b = 2240.0
+		"U": # /juː/ ("Y-OO")
+			f1_a = 285.0; f1_b = 300.0
+			f2_a = 2240.0; f2_b = 630.0
+			f3_a = 2880.0; f3_b = 2240.0
+		"Y": # /waɪ/ ("W-AY")
+			f1_a = 680.0; f1_b = 295.0
+			f2_a = 1120.0; f2_b = 2260.0
+			f3_a = 2420.0; f3_b = 2900.0
+		"R": # /ɑːɹ/ ("AA-ER", caída característica de F3 en inglés)
+			f1_a = 700.0; f1_b = 460.0
+			f2_a = 1120.0; f2_b = 1340.0
+			f3_a = 2420.0; f3_b = 1660.0
+		"L": # /ɛl/ ("EH-UL")
+			f1_a = 560.0; f1_b = 370.0
+			f2_a = 1790.0; f2_b = 890.0
+			f3_a = 2540.0; f3_b = 2580.0
+		"M", "N": # /ɛm/, /ɛn/ ("EH-MM")
+			f1_a = 550.0; f1_b = 280.0
+			f2_a = 1760.0; f2_b = 960.0
+			f3_a = 2500.0; f3_b = 2250.0
+		"T": # /tiː/ ("T-EE")
+			f1_a = 280.0; f1_b = 265.0; f2_a = 2260.0; f2_b = 2330.0; f3_a = 2980.0; f3_b = 3040.0
+			cons_dur_ratio = 0.16; cons_freq = 3400.0; cons_noise_amp = 0.75; cons_voiced = false
+		"D", "B": # /diː/, /biː/ ("D-EE", "B-EE")
+			f1_a = 285.0; f1_b = 265.0; f2_a = 2240.0; f2_b = 2320.0; f3_a = 2950.0; f3_b = 3020.0
+			cons_dur_ratio = 0.13; cons_freq = 1800.0; cons_noise_amp = 0.45; cons_voiced = true
+		"G": # /dʒiː/ ("DJ-EE")
+			f1_a = 290.0; f1_b = 265.0; f2_a = 2220.0; f2_b = 2320.0; f3_a = 2920.0; f3_b = 3020.0
+			cons_dur_ratio = 0.19; cons_freq = 2300.0; cons_noise_amp = 0.65; cons_voiced = true
+		"C", "S": # /siː/ ("SS-EE")
+			f1_a = 285.0; f1_b = 265.0; f2_a = 2260.0; f2_b = 2330.0; f3_a = 2980.0; f3_b = 3040.0
+			cons_dur_ratio = 0.22; cons_freq = 4400.0; cons_noise_amp = 0.68; cons_voiced = false
+		"W": # /dʌbəljuː/ -> articulación grave "W-UU"
+			f1_a = 340.0; f1_b = 295.0; f2_a = 720.0; f2_b = 610.0; f3_a = 2280.0; f3_b = 2220.0
+			cons_dur_ratio = 0.12; cons_freq = 850.0; cons_noise_amp = 0.25; cons_voiced = true
+		"K": # /keɪ/ ("K-EY")
+			f1_a = 510.0; f1_b = 290.0; f2_a = 1850.0; f2_b = 2300.0; f3_a = 2520.0; f3_b = 2940.0
+			cons_dur_ratio = 0.16; cons_freq = 1950.0; cons_noise_amp = 0.72; cons_voiced = false
 
-	var lfsr := int(ch.unicode_at(0) * 193 + 71)
+	var lfsr := int(ch.unicode_at(0) * 251 + 97)
+	var glottal_phase := 0.0
+
 	for i in range(count):
 		var t := float(i) / float(MIX_RATE)
 		var prog := float(i) / float(count)
-		var env := sin(prog * PI) * exp(-t * 4.2)
 
-		# Portadora robótica grave tipo Atari / Speak & Spell
-		var pitch_mod := carrier_hz + sin(t * TAU * 18.0) * 2.5
-		var saw_carrier := 2.0 * fposmod(t * pitch_mod, 1.0) - 1.0
-		var sq_carrier := 1.0 if sin(t * TAU * pitch_mod) >= 0.0 else -1.0
+		# Envolvente firme con ataque definido y caída lenta sin clics
+		var attack := clampf(prog / 0.05, 0.0, 1.0)
+		var release := clampf((1.0 - prog) / 0.16, 0.0, 1.0)
+		var env := attack * release
 
-		# Barrido de los 2 formantes vocales
-		var f1 := lerpf(f1_start, f1_end, prog)
-		var f2 := lerpf(f2_start, f2_end, prog)
-		var form1 := sin(t * TAU * f1) * 0.48
-		var form2 := (1.0 if sin(t * TAU * f2) >= 0.0 else -1.0) * 0.24
+		# Fundamental aún más grave y lenta (56 Hz -> 50 Hz, voz robótica profunda y pausada)
+		var f0 := lerpf(56.0, 50.0, prog)
+		var period := 1.0 / f0
+		glottal_phase += 1.0 / float(MIX_RATE)
+		if glottal_phase >= period:
+			glottal_phase -= period
 
-		# Ataque consonántico ruidoso 8-bit en los primeros 42 ms
-		var burst := 0.0
-		if prog < 0.17 and plosive_noise > 0.0:
+		var sample := 0.0
+
+		if prog < cons_dur_ratio and not cons_voiced:
+			# Fase de ataque consonántico sordo ultra-definido (T, C, S, K)
 			lfsr = (lfsr * 1103515245 + 12345) & 0x7fffffff
-			var n_val := (float(lfsr % 1000) / 500.0) - 1.0
-			burst = n_val * plosive_noise * (1.0 - prog / 0.17)
+			var white := (float(lfsr % 2000) / 1000.0) - 1.0
+			var c_prog := prog / maxf(cons_dur_ratio, 0.01)
+			var c_env := sin(c_prog * PI)
+			var band := sin(t * TAU * cons_freq) * white
+			sample = band * cons_noise_amp * c_env
+		else:
+			# Progreso normalizado dentro del núcleo vocálico
+			var v_prog := clampf((prog - cons_dur_ratio) / maxf(1.0 - cons_dur_ratio, 0.01), 0.0, 1.0)
+			# Curva sigmoide suave para la transición de diptongos (A, I, O, R, L, U)
+			var glide := smoothstep(0.12, 0.82, v_prog)
+			var f1 := lerpf(f1_a, f1_b, glide)
+			var f2 := lerpf(f2_a, f2_b, glide)
+			var f3 := lerpf(f3_a, f3_b, glide)
 
-		# Mezcla vocal robótica + bitcrush a niveles discretos de 8-bit
-		var raw: float = ((sq_carrier * 0.32 + saw_carrier * 0.22) * (0.65 + form1) + form1 * 0.45 + form2 + burst) * env
-		var crushed: float = floorf(raw * 10.0) / 10.0
-		buf[i] = clampf(crushed * 0.78, -0.95, 0.95)
+			# Síntesis Pulsaret / FOF: cada pulso glotal excita los 3 formantes en fase coherente
+			var glottal_decay := exp(-glottal_phase * 155.0)
+			var chest_sub := sin(glottal_phase * TAU * f0) * 0.42 + (1.0 if glottal_phase < period * 0.35 else -0.5) * 0.24
+			var formants := (
+				sin(glottal_phase * TAU * f1) * 0.62
+				+ sin(glottal_phase * TAU * f2) * 0.38
+				+ sin(glottal_phase * TAU * f3) * 0.18
+			) * glottal_decay
+
+			sample = chest_sub + formants
+
+			# Si es consonante sonora (D, G, B, W), añade fricción breve al inicio
+			if prog < cons_dur_ratio and cons_voiced:
+				lfsr = (lfsr * 1103515245 + 12345) & 0x7fffffff
+				var white_v := (float(lfsr % 2000) / 1000.0) - 1.0
+				sample += sin(t * TAU * cons_freq) * white_v * cons_noise_amp * (1.0 - prog / cons_dur_ratio)
+
+		# Cuantización 8-bit nítida (16 escalones) + saturación suave para máxima definición
+		var shaped: float = tanh(sample * 1.45) * env
+		var crushed: float = floorf(shaped * 16.0) / 16.0
+		buf[i] = clampf(crushed * 0.88, -0.96, 0.96)
 
 	return _pack_pcm16(buf)
 

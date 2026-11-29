@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://moe_editable/scripts/env_zone.gd" id="1_env"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wind"]
+size = Vector2(260, 176)
+
+[node name="WindZone" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_env")
+zone_kind = "wind"
+zone_size = Vector2(260, 176)
+wind_strength = -115.0
+gust_period = 3.8
+gust_duty = 0.52
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_wind")

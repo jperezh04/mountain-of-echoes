@@ -1,23 +1,31 @@
 class_name MurmurBoid
 extends CharacterBody2D
-## Agente Boid ("Murmullo del Pueblo") para el Minijuego Tétrico de Muerte estilo FNaF (Laboratorio 08).
+## Agente Boid ("Murmullo del Pueblo" 8-Bit) para el Minijuego Tétrico de Muerte estilo FNaF 2 (Lab 08).
 ## Implementa el algoritmo de Flocking de Craig Reynolds (Separación, Alineamiento y Cohesión)
-## adaptado 1:1 a 2D desde EnemyController.cs, combinado con persecución al hermano de Abel
-## y vulnerabilidad al cono de linterna estilo Five Nights at Freddy's.
+## calibrado para mantener a los 24 aldeanos dentro del recinto amurallado rodeando al jugador
+## en un radio medio-grande sin salirse jamás del mapa ni superponerse.
+
+const ARENA_MIN := Vector2(44.0, 62.0)
+const ARENA_MAX := Vector2(596.0, 310.0)
+const WALL_MARGIN := 28.0
 
 @export_group("Movimiento Base")
-@export var move_speed: float = 82.0
+@export var move_speed: float = 84.0
 @export var rotation_speed: float = 8.0
-@export var stop_distance: float = 13.5
+@export var stop_distance: float = 14.0
+@export var surround_radius: float = 92.0 ## Radio medio-grande en el que la multitud rodea al jugador
 
 @export_group("Boids (Flocking Lab 08)")
-@export var detection_distance: float = 82.0
-@export var separation_weight: float = 2.2
-@export var alignment_weight: float = 1.1
-@export var cohesion_weight: float = 1.0
+@export var detection_distance: float = 92.0
+@export var desired_separation: float = 52.0
+@export var min_personal_space: float = 36.0 ## Distancia mínima estricta centro a centro (0% solapamiento de sprites)
+@export var separation_weight: float = 2.35
+@export var alignment_weight: float = 0.85
+@export var cohesion_weight: float = 0.80
+@export var target_weight: float = 1.55
 
 @export_group("Narrativa Tétrica")
-@export var murmur_text: String = "«¡Como Abel, nos abandonó!»"
+@export var murmur_text: String = ""
 
 var target_player: Node2D = null
 var forward_dir: Vector2 = Vector2.RIGHT
@@ -34,17 +42,18 @@ var debug_draw_boids: bool = false
 var jitter_seed: float = 0.0
 var anim_clock: float = 0.0
 var neighbour_count: int = 0
-
-var lbl_whisper: Label = null
+var orbit_sign: float = 1.0
 
 
 func _ready() -> void:
-	# Capa 3 (bitmask value = 4): Capa dedicada de enemigos/agentes para detección de vecindad Boids
+	# Capa 3 (bitmask value = 4): Colisiona con muros (1) y con otros Boids (4) -> mask = 5
 	collision_layer = 4
-	collision_mask = 1
+	collision_mask = 5
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	jitter_seed = randf() * TAU
 	forward_dir = Vector2.from_angle(randf() * TAU)
+	orbit_sign = 1.0 if (get_index() % 2 == 0) else -1.0
+	_clamp_inside_arena()
 
 
 func apply_harp_pulse_repel(origin: Vector2, duration: float = 1.15) -> void:
@@ -61,10 +70,11 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(target_player):
 		follow_target(delta)
 
+	_clamp_inside_arena()
 	queue_redraw()
 
 
-## Equivalente 2D de FollowTarget() en EnemyController.cs
+## Equivalente 2D de FollowTarget() en EnemyController.cs con confinamiento de arena
 func follow_target(delta: float) -> void:
 	flocking_force = Vector2.ZERO
 	last_separation_vec = Vector2.ZERO
@@ -83,8 +93,10 @@ func follow_target(delta: float) -> void:
 		apply_cohesion(neighbours)
 
 	if pulse_repel_timer > 0.0:
-		velocity = pulse_repel_dir * (move_speed * 1.65)
+		var repel_vel := (pulse_repel_dir + _compute_wall_avoidance() * 1.5).normalized() * (move_speed * 1.45)
+		velocity = velocity.move_toward(repel_vel, 620.0 * delta)
 		move_and_slide()
+		_clamp_inside_arena()
 		return
 
 	if distance > stop_distance:
@@ -92,6 +104,9 @@ func follow_target(delta: float) -> void:
 	else:
 		stop_move(delta)
 
+	if neighbour_count > 0:
+		_enforce_strict_no_overlap(neighbours)
+	_clamp_inside_arena()
 	rotate_towards_target(delta)
 
 
@@ -119,17 +134,21 @@ func get_neighbours() -> Array[MurmurBoid]:
 	return result
 
 
-## 2. Regla de Separación: evita que los agentes se superpongan o colapsen en un mismo punto
+## 2. Regla de Separación: evita que los agentes se superpongan sin disparar fuerzas infinitas
 func calculate_separation_force(neighbours: Array[MurmurBoid]) -> void:
 	var sep := Vector2.ZERO
+	var close_count := 0
 	for neighbour in neighbours:
 		var dir: Vector2 = neighbour.global_position - global_position
 		var distance: float = dir.length()
-		var away: Vector2 = -dir.normalized()
-		if distance > 0.001:
-			# Inversamente proporcional a la distancia (normalizada a escala de radio 2D = 26 px)
-			var norm_dist: float = maxf(distance / 26.0, 0.18)
-			sep += (away / norm_dist) * separation_weight
+		if distance > 0.001 and distance < desired_separation:
+			var away: Vector2 = -dir / distance
+			# Fuerza suave y acotada: más intensa cuanto más cerca están dentro de desired_separation
+			var strength: float = clampf((desired_separation - distance) / desired_separation, 0.15, 1.0)
+			sep += away * strength
+			close_count += 1
+	if close_count > 0:
+		sep = (sep / float(close_count)).limit_length(1.0) * separation_weight
 	last_separation_vec = sep
 	flocking_force += sep
 
@@ -151,33 +170,81 @@ func apply_cohesion(neighbours: Array[MurmurBoid]) -> void:
 	for neighbour in neighbours:
 		average_position += neighbour.global_position
 	average_position /= float(neighbours.size())
-	var cohesion_dir: Vector2 = (average_position - global_position).normalized()
+	var to_center: Vector2 = average_position - global_position
+	var cohesion_dir: Vector2 = to_center.normalized() if to_center.length() > 4.0 else Vector2.ZERO
 	last_cohesion_vec = cohesion_dir * cohesion_weight
 	flocking_force += last_cohesion_vec
 
 
-## Combinación del vector objetivo con las 3 fuerzas de Boids + reacción a la linterna FNaF
+## Fuerza de contención suave cuando un Boid se acerca a los muros de ladrillo 8-bit
+func _compute_wall_avoidance() -> Vector2:
+	var wall_push := Vector2.ZERO
+	if global_position.x < ARENA_MIN.x + WALL_MARGIN:
+		wall_push.x += (ARENA_MIN.x + WALL_MARGIN - global_position.x) / WALL_MARGIN
+	elif global_position.x > ARENA_MAX.x - WALL_MARGIN:
+		wall_push.x -= (global_position.x - (ARENA_MAX.x - WALL_MARGIN)) / WALL_MARGIN
+
+	if global_position.y < ARENA_MIN.y + WALL_MARGIN:
+		wall_push.y += (ARENA_MIN.y + WALL_MARGIN - global_position.y) / WALL_MARGIN
+	elif global_position.y > ARENA_MAX.y - WALL_MARGIN:
+		wall_push.y -= (global_position.y - (ARENA_MAX.y - WALL_MARGIN)) / WALL_MARGIN
+
+	return wall_push * 2.4
+
+
+func _clamp_inside_arena() -> void:
+	global_position.x = clampf(global_position.x, ARENA_MIN.x, ARENA_MAX.x)
+	global_position.y = clampf(global_position.y, ARENA_MIN.y, ARENA_MAX.y)
+
+
+## Resolución geométrica estricta anti-solapamiento: ningún par de sprites 8-bit puede acercarse a menos de min_personal_space
+func _enforce_strict_no_overlap(neighbours: Array[MurmurBoid]) -> void:
+	for neighbour in neighbours:
+		if not is_instance_valid(neighbour) or neighbour == self:
+			continue
+		var diff: Vector2 = global_position - neighbour.global_position
+		var dist: float = diff.length()
+		if dist < min_personal_space:
+			var push_dir: Vector2 = (diff / dist) if dist > 0.001 else Vector2.from_angle(jitter_seed)
+			var penetration: float = min_personal_space - dist
+			global_position += push_dir * (penetration * 0.55)
+			neighbour.global_position -= push_dir * (penetration * 0.45)
+			neighbour._clamp_inside_arena()
+	_clamp_inside_arena()
+
+
+## Combinación balanceada: Cerco de radio medio-grande + Boids (Separación/Alineamiento/Cohesión) + Muros
 func move_towards_target(delta: float) -> void:
-	var goal_dir: Vector2 = current_direction.normalized()
-	var combined_direction: Vector2 = (goal_dir + flocking_force).normalized()
-	if combined_direction == Vector2.ZERO:
-		combined_direction = goal_dir
+	var dist_to_player: float = current_direction.length()
+	var radial_dir: Vector2 = current_direction.normalized()
+	var tangent_dir := Vector2(-radial_dir.y, radial_dir.x) * orbit_sign
+
+	# El anillo empieza en surround_radius (~92 px) y se va cerrando gradualmente si no los alumbras
+	var active_ring_r: float = maxf(24.0, surround_radius - anim_clock * 4.5)
+	var radial_weight: float = clampf((dist_to_player - active_ring_r) / 38.0, -0.45, 1.0)
+	var goal_dir: Vector2 = (radial_dir * radial_weight + tangent_dir * 0.35).normalized()
+
+	var wall_force: Vector2 = _compute_wall_avoidance()
+	var total_steer: Vector2 = goal_dir * target_weight + flocking_force + wall_force
+	var combined_direction: Vector2 = total_steer.normalized() if total_steer.length() > 0.01 else radial_dir
 
 	var effective_speed: float = move_speed
 	if is_dazzled_by_light:
-		# En el haz de la linterna FNaF: el murmullo tiembla, se frena drásticamente y duda en avanzar
-		effective_speed *= 0.22
-		var lateral_jitter := Vector2(-goal_dir.y, goal_dir.x) * sin(anim_clock * 38.0 + jitter_seed) * 0.75
-		combined_direction = (combined_direction * 0.35 - goal_dir * 0.45 + lateral_jitter).normalized()
+		# Alumbrado por la linterna FNaF: se frena y retrocede ligeramente sin salirse de los muros
+		effective_speed *= 0.30
+		var retreat_vec: Vector2 = (-radial_dir * 0.70 + tangent_dir * 0.35 + wall_force).normalized()
+		combined_direction = retreat_vec
 
 	var target_vel: Vector2 = combined_direction * effective_speed
-	velocity = velocity.move_toward(target_vel, 520.0 * delta)
+	velocity = velocity.move_toward(target_vel, 480.0 * delta)
 	move_and_slide()
+	_clamp_inside_arena()
 
 
 func stop_move(delta: float) -> void:
 	velocity = velocity.move_toward(Vector2.ZERO, 480.0 * delta)
 	move_and_slide()
+	_clamp_inside_arena()
 
 
 func rotate_towards_target(delta: float) -> void:
@@ -191,7 +258,7 @@ func rotate_towards_target(delta: float) -> void:
 
 func _draw() -> void:
 	# Sprite 8-bit estilo Atari 2600 / FNaF 2 Death Minigame (bloques de 2x2 px sin textos flotantes obvios)
-	var P := 2.0 # Tamaño de macro-píxel 8-bit
+	var P := 2.0
 	var step_frame := int((anim_clock * 4.5) + jitter_seed) % 2
 	var glitch_x := roundf(sin(anim_clock * 36.0 + jitter_seed)) * P if is_dazzled_by_light else 0.0
 
@@ -200,18 +267,14 @@ func _draw() -> void:
 	var eye_col := Color(1.0, 0.18, 0.28, 1.0) if is_dazzled_by_light else Color(0.96, 0.96, 1.0, 1.0)
 	var tear_col := Color(0.28, 0.52, 0.88, 0.90)
 
-	# Cabeza cuadrada 8-bit (7x6 macro-píxeles)
+	# Cabeza cuadrada 8-bit
 	draw_rect(Rect2(glitch_x - 3.5 * P, -7.0 * P, 7.0 * P, 6.0 * P), body_col, true)
-	# Cuencas oculares negras 8-bit
 	draw_rect(Rect2(glitch_x - 2.5 * P, -5.5 * P, 2.0 * P, 2.0 * P), dark_col, true)
 	draw_rect(Rect2(glitch_x + 0.5 * P, -5.5 * P, 2.0 * P, 2.0 * P), dark_col, true)
-	# Pupilas 8-bit de 1 bloque brillante
 	draw_rect(Rect2(glitch_x - 2.0 * P, -5.0 * P, 1.0 * P, 1.0 * P), eye_col, true)
 	draw_rect(Rect2(glitch_x + 1.0 * P, -5.0 * P, 1.0 * P, 1.0 * P), eye_col, true)
-	# Surcos de lágrimas / rostro acusador 8-bit estilo FNaF 2
 	draw_rect(Rect2(glitch_x - 2.0 * P, -3.5 * P, 1.0 * P, 2.5 * P), tear_col, true)
 	draw_rect(Rect2(glitch_x + 1.0 * P, -3.5 * P, 1.0 * P, 2.5 * P), tear_col, true)
-	# Boca cuadrada 8-bit
 	draw_rect(Rect2(glitch_x - 1.5 * P, -2.5 * P, 3.0 * P, 1.0 * P), dark_col, true)
 
 	# Torso y brazos en bloques 8-bit
@@ -229,8 +292,7 @@ func _draw() -> void:
 	# Visualización de depuración del Laboratorio 08 [F3]: Radio de vecindad y 3 vectores Boids
 	if debug_draw_boids:
 		draw_arc(Vector2.ZERO, detection_distance, 0.0, TAU, 36, Color(0.45, 0.85, 1.0, 0.22), 1.0)
-		# Roja = Separación | Cian = Alineamiento | Amarilla = Cohesión | Verde = Velocidad final
-		draw_line(Vector2.ZERO, last_separation_vec * 14.0, Color(1.0, 0.28, 0.36, 0.92), 1.8)
-		draw_line(Vector2.ZERO, last_alignment_vec * 22.0, Color(0.28, 0.95, 1.0, 0.92), 1.8)
-		draw_line(Vector2.ZERO, last_cohesion_vec * 22.0, Color(1.0, 0.88, 0.25, 0.92), 1.8)
+		draw_line(Vector2.ZERO, last_separation_vec * 20.0, Color(1.0, 0.28, 0.36, 0.92), 1.8)
+		draw_line(Vector2.ZERO, last_alignment_vec * 24.0, Color(0.28, 0.95, 1.0, 0.92), 1.8)
+		draw_line(Vector2.ZERO, last_cohesion_vec * 24.0, Color(1.0, 0.88, 0.25, 0.92), 1.8)
 		draw_line(Vector2.ZERO, velocity * 0.35, Color(0.35, 1.0, 0.52, 0.95), 2.0)

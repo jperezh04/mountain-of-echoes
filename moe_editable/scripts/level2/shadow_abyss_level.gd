@@ -4,8 +4,9 @@ extends Node2D
 ## definen el laberinto, colisiones, rutas A*, reliquias, trampas de rencor y zonas instakill.
 
 const PlatformerPlayerScript = preload("res://moe_editable/scripts/player.gd")
+const GameProgressScript = preload("res://moe_editable/scripts/game_progress.gd")
 const FnafNightmareScene = preload("res://moe_editable/fnaf_nightmare_minigame.tscn")
-const SNOW_LEVEL_PATH := "res://moe_editable/snow_level.tscn"
+const LEVEL3_SANCTUARY_PATH := "res://moe_editable/level3_sanctuary.tscn"
 const MAIN_MENU_PATH := "res://moe_editable/ui/main_menu.tscn"
 
 const FONT_SERIF_PATH := "res://moe_editable/ui/fonts/Cinzel.ttf"
@@ -90,8 +91,19 @@ var blip_brother_stream: AudioStreamWAV = null
 var rancor_chord_stream: AudioStreamWAV = null
 var bell_chime_stream: AudioStreamWAV = null
 
+# Estado de los Easter Eggs diegéticos para forzar el minijuego 8-bit estilo FNaF
+var statue_lantern_flicker_count: int = 0
+var statue_lantern_flicker_window: float = 0.0
+var secret_code_buffer: String = ""
+var easter_egg_guaranteed_next_death: bool = false
+
 
 func _ready() -> void:
+	GameProgressScript.load_game()
+	muted = GameProgressScript.music_muted
+	var vol := GameProgressScript.master_volume
+	AudioServer.set_bus_volume_db(0, -80.0 if vol <= 1.0 else linear_to_db(vol / 100.0))
+
 	get_window().content_scale_size = Vector2i(640, 360)
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
@@ -232,7 +244,7 @@ func _setup_audio_streams() -> void:
 	if music_player:
 		if music_player.stream == null:
 			music_player.stream = AbyssVoiceSynth.make_lavender_drone_loop()
-			music_player.volume_db = -11.0
+		music_player.volume_db = -80.0 if muted else -11.0
 		if DisplayServer.get_name() != "headless":
 			music_player.play()
 
@@ -526,6 +538,11 @@ func _process(delta: float) -> void:
 		if rancor_flash_timer <= 0.0 and rancor_flash_panel:
 			rancor_flash_panel.visible = false
 
+	if statue_lantern_flicker_window > 0.0:
+		statue_lantern_flicker_window = maxf(0.0, statue_lantern_flicker_window - delta)
+		if statue_lantern_flicker_window <= 0.0:
+			statue_lantern_flicker_count = 0
+
 	_update_hud()
 
 
@@ -569,7 +586,9 @@ func _on_interactable_entered(body: Node2D, item: AbyssInteractable) -> void:
 				return
 			item.activate_permanent()
 			runes_collected += 1
-			PlatformerPlayerScript.saved_runes = maxi(PlatformerPlayerScript.saved_runes, runes_collected)
+			GameProgressScript.level_runes[2] = maxi(int(GameProgressScript.level_runes.get(2, 0)), runes_collected)
+			GameProgressScript.save_game()
+			PlatformerPlayerScript.saved_runes = GameProgressScript.total_runes()
 			player.refill_warmth(1.0)
 			_play_sfx(preload("res://moe_editable/audio/power_up.wav"))
 			_open_rune_flashback(item)
@@ -590,9 +609,11 @@ func _on_interactable_entered(body: Node2D, item: AbyssInteractable) -> void:
 				return
 			item.activate_permanent()
 			player.grant_permanent_shield()
+			GameProgressScript.shield_found = true
+			GameProgressScript.save_game()
 			player.refill_warmth(1.0)
 			_play_sfx(preload("res://moe_editable/audio/power_up.wav"))
-			_show_notice("🛡 AMULETO DE ABEL OBTENIDO · Escudo Permanente + Prueba grabada contra el Consejo", 5.0)
+			_show_notice("🛡 Amuleto de Abel · Guarda dentro una llave de cisterna y una nota grabada en cristal", 5.0)
 
 		"light_boost":
 			if item.activated:
@@ -600,7 +621,7 @@ func _on_interactable_entered(body: Node2D, item: AbyssInteractable) -> void:
 			item.activate_permanent()
 			player.apply_light_relic()
 			_play_sfx(preload("res://moe_editable/audio/power_up.wav"))
-			_show_notice("✦ Cristal del Faro Antiguo · Tu radio de visión aumenta permanentemente", 3.8)
+			_show_notice("✦ Lente de Vigía · Alguien cayó aquí sosteniendo la lámpara del antiguo guardaaguas", 4.2)
 
 		"stamina_tonic":
 			if item.activated:
@@ -608,7 +629,7 @@ func _on_interactable_entered(body: Node2D, item: AbyssInteractable) -> void:
 			item.activate_permanent()
 			player.apply_stamina_tonic()
 			_play_sfx(preload("res://moe_editable/audio/power_up.wav"))
-			_show_notice("✦ Aliento Escarchado · +Estamina máxima y tracción firme sobre el hielo", 3.8)
+			_show_notice("✦ Cantimplora con Iniciales 'A.' · Aún conserva calor y tracción firme sobre el hielo", 4.2)
 
 		"mini_buff_ember":
 			if not item.is_ready_to_use():
@@ -649,9 +670,20 @@ func _on_interactable_entered(body: Node2D, item: AbyssInteractable) -> void:
 				return
 			item.activate_permanent()
 			echoes_collected += 1
-			PlatformerPlayerScript.saved_echoes += 1
+			if GameProgressScript.add_vestige("l2_orb_" + item.name):
+				GameProgressScript.save_game()
+			PlatformerPlayerScript.saved_echoes = GameProgressScript.vestige_count()
 			player.refill_warmth(0.35)
 			_play_sfx(preload("res://moe_editable/audio/coin.wav"))
+			var abyss_vestiges := [
+				"✦ Vestigio hallado: Un libro de actas húmedo... las reservas de agua seguían llenas bajo el estrado.",
+				"✦ Vestigio hallado: Un cuaderno con otra letra: «Abel tenía razón, alguien cerró la esclusa norte.»",
+				"✦ Vestigio hallado: Un dibujo infantil doblado en cuatro: dos siluetas tocando junto al río.",
+				"✦ Vestigio hallado: Una cuerda de arpa atada a una estaca para señalar el camino de subida.",
+				"✦ Vestigio hallado: Un edicto roto: «Queda prohibido mencionar el derrumbe de la cisterna vieja.»",
+				"✦ Vestigio hallado: Semillas secas envueltas en tela de casa... alguien pensaba volver a sembrarlas.",
+			]
+			_show_notice(abyss_vestiges[(echoes_collected - 1) % abyss_vestiges.size()], 4.2)
 
 		"ascent_exit":
 			if runes_collected >= total_required_runes:
@@ -673,12 +705,12 @@ func _trigger_rancor_trap(item: AbyssInteractable) -> void:
 	_play_sfx(rancor_chord_stream)
 
 	rancor_art_id = clampi(item.rune_id, 1, 3)
-	var t_title := item.title_text if item.title_text != "" else "ECO DE RENCOR — LA MENTIRA DEL CONSEJO"
+	var t_title := item.title_text if item.title_text != "" else "MURMULLO EN LA CALLE"
 	var t_body := item.lore_text if item.lore_text != "" else (
-		"«¡El Consejo lo confirmó! ¡Abel causó la muerte de su mejor amigo cuando lo descubrió robando el agua, rompió el Pacto del Eco y huyó a la montaña para dejarnos morir de sed!»"
+		"«¡Cierren los postigos! Desde que el otro subió con el arpa y no volvió con su amigo, hasta el río nos negó el agua...»"
 	)
 	lbl_rancor_title.text = "⚠  " + t_title
-	lbl_rancor_body.text = t_body + "\n[El rencor hace temblar tu luz · ¡La Sombra escuchó el eco!]"
+	lbl_rancor_body.text = t_body + "\n[El recuerdo agita tu pulso · Tu luz tiembla en la penumbra]"
 	rancor_flash_panel.visible = true
 	rancor_art_canvas.queue_redraw()
 	rancor_flash_timer = 3.6
@@ -691,21 +723,21 @@ func _open_rune_flashback(item: AbyssInteractable) -> void:
 	shadow.set_physics_process(false)
 
 	current_lore_art_mode = clampi(item.rune_id, 1, 3)
-	lbl_lore_kicker.text = "RUNA DE MEMORIA %d / %d  ·  EL PACTO DEL ECO Y LA VERDAD DE ABEL" % [runes_collected, total_required_runes]
+	lbl_lore_kicker.text = "FRAGMENTO EN LA PIEDRA %d / %d" % [runes_collected, total_required_runes]
 
 	var default_titles := {
-		1: "I. El Pacto Roto y la Trampa contra Abel",
-		2: "II. El Odio del Pueblo y la Luz en los Niños",
-		3: "III. Las Pruebas contra el Consejo Corrupto",
+		1: "I. La Cuerda que Faltaba",
+		2: "II. Ceniza y Flores de Escarcha",
+		3: "III. La Llave Bajo la Represa",
 	}
 	var default_bodies := {
-		1: "«Los poderosos siempre han sabido que quien administra la sed gobierna las conciencias —escribió mi hermano Abel—. Cuando mi mejor amigo descubrió cómo el Consejo acaparaba el agua y cayó en aquel derrumbe, me culparon de su muerte y de romper el Pacto. Pero un hombre no sube a la montaña para huir del juicio de los hipócritas, sino para responder ante lo que ama.»",
-		2: "«Me dolía ver a desconocidos cerrarnos la puerta, hermano. Pero entonces miraba a los niños en la calle: ellos no llevan aún la ponzoña de sus mayores. Como en los viejos escritos, un solo recuerdo justo sembrado en el corazón de un niño junto a la piedra basta para que mañana no se convierta en un déspota.»",
-		3: "«Ante la mentira organizada hay dos derrotas posibles: callar para que los falsos salvadores disfracen la lluvia como parte de su plan, o llenarse de tanto rencor que uno termine deseando la sequía. La única victoria real es recuperar mi Amuleto en el Sur y bajar con la verdad en una mano y el agua en la otra.»",
+		1: "«Antes de partir hacia la neblina, Abel dejó su arpa sin la cuerda más grave.\nDijo que quien administra la sed teme más a la música que al invierno... y que su amigo había visto demasiadas llaves detrás del estrado.»",
+		2: "«Alguien marcó nuestra puerta con cal durante la noche, y media calle bajó la mirada a nuestro paso.\nAl amanecer, sobre la misma marca, manos pequeñas habían dejado tres flores de escarcha y una nota con letra de niño: \"¿Cuándo vuelve la música?\"»",
+		3: "«Un solo recuerdo limpio guardado desde la niñez basta para que mañana no hereden la ceguera de sus mayores.\nEn el rincón más hondo del sur quedó lo que Abel no alcanzó a subir.»",
 	}
 	lbl_lore_title.text = item.title_text if item.title_text != "" else String(default_titles.get(current_lore_art_mode, "Vínculo Recordado"))
 	lbl_lore_body.text = item.lore_text if item.lore_text != "" else String(default_bodies.get(current_lore_art_mode, ""))
-	lbl_lore_prompt.text = "[ESPACIO / ENTER] Guardar recuerdo en el pecho y continuar"
+	lbl_lore_prompt.text = "[ESPACIO / ENTER] Continuar explorando"
 	lore_modal.visible = true
 	lore_art_canvas.queue_redraw()
 
@@ -720,9 +752,9 @@ func _open_ending_sequence() -> void:
 	shadow.set_physics_process(false)
 	_play_sfx(preload("res://moe_editable/audio/power_up.wav"))
 
-	# Por defecto, si encontró el Amuleto de Abel y no cayó en muchas trampas de rencor, apunta a revelar la verdad
 	PlatformerPlayerScript.decision_expose_council = PlatformerPlayerScript.shield_unlocked or PlatformerPlayerScript.rancor_traps_triggered < 2
 	PlatformerPlayerScript.choice_made_in_abyss = true
+	GameProgressScript.complete_level(2, elapsed_time, runes_collected)
 	_refresh_ending_choice_modal_text()
 	lore_modal.visible = true
 	lore_art_canvas.queue_redraw()
@@ -730,22 +762,24 @@ func _open_ending_sequence() -> void:
 
 func _refresh_ending_choice_modal_text() -> void:
 	current_lore_art_mode = 4
-	var has_proof := PlatformerPlayerScript.shield_unlocked
-	var proof_tag := "✓ TIENES EL AMULETO/TESTIMONIO DE ABEL" if has_proof else "⚠ NO RECUPERASTE EL AMULETO DE ABEL EN EL SUR"
+	var vestiges_tag := "Vestigios reunidos: %d  ·  Reliquia del Sur: %s" % [
+		echoes_collected,
+		"Hallada" if PlatformerPlayerScript.shield_unlocked else "Sin descubrir"
+	]
 	var choice_tag := (
-		"DECISIÓN ACTUAL [1]: Exponer y destituir a los políticos partiendo desde los niños"
+		"Elegido [1]: Hacer que el eco resuene hasta las plazas y cisternas del valle"
 		if PlatformerPlayerScript.decision_expose_council
-		else "DECISIÓN ACTUAL [2]: Subir solo por mis padres y callar por rencor al pueblo"
+		else "Elegido [2]: Tocar solo para tu casa y guardar silencio ante el pueblo"
 	)
-	lbl_lore_kicker.text = "DECISIÓN DE FINAL EN EL UMBRAL  ·  " + proof_tag
-	lbl_lore_title.text = "¿Qué Harás Cuando la Lluvia Regrese al Valle?"
+	lbl_lore_kicker.text = "UMBRAL HACIA LA CUMBRE  ·  " + vestiges_tag
+	lbl_lore_title.text = "¿Para Quién Despertarás la Montaña?"
 	lbl_lore_body.text = (
-		"Has reunido las 3 Runas de Abel. Arriba espera el Santuario de la Cumbre para descongelar las nubes, pero el destino del pueblo depende de tu decisión:\n"
-		+ "• Pulsa [1] VÍA DE LA VERDAD: Confiar en la esperanza de los niños y mostrar las pruebas de Abel para destituir a los políticos corruptos que engañaron al valle.\n"
-		+ "• Pulsa [2] VÍA DEL RENCOR: Salvar solo los recuerdos de tus padres y darle la espalda al pueblo que los trató como criminales (los políticos seguirán en el poder).\n"
+		"El viento sube hacia el Santuario. Abajo quedaron las puertas marcadas con cal, las llaves ocultas tras el estrado y las flores que dejaron los niños en tu ventana.\n\n"
+		+ "• [1] Hacer que cada eco hallado en la piedra resuene hasta el fondo del valle.\n"
+		+ "• [2] Descongelar la lluvia en silencio, solo por quienes esperan en casa.\n\n"
 		+ "➜ " + choice_tag
 	)
-	lbl_lore_prompt.text = "[1] Vía Verdad (Destituir Políticos) · [2] Vía Rencor · [ENTER/ESPACIO] Ascender al Nivel 03"
+	lbl_lore_prompt.text = "[1] Resonar en todo el valle · [2] Callar ante el pueblo · [ENTER/ESPACIO] Subir al Nivel 03"
 
 
 func _close_lore_modal() -> void:
@@ -753,8 +787,7 @@ func _close_lore_modal() -> void:
 		return
 	if modal_is_ending:
 		# Continuar directamente hacia el Nivel 03 (Santuario de la Cumbre) conservando el Escudo Permanente
-		PlatformerPlayerScript.start_checkpoint_index = 2
-		get_tree().change_scene_to_file(SNOW_LEVEL_PATH)
+		get_tree().change_scene_to_file(LEVEL3_SANCTUARY_PATH)
 		return
 
 	in_lore_modal = false
@@ -821,8 +854,10 @@ func _on_player_died(cause: String) -> void:
 			lbl_death_footer.text = "HAS CAÍDO EN EL ABISMO (0 VIDAS)  ·  [R] Reintentar Nivel 02  ·  [Q] Menú Principal"
 		return
 
-	# Probabilidad rara estilo Easter Egg de FNaF 2 (por defecto 1/100 = 0.01, editable en el Inspector)
-	if randf() < fnaf_minigame_chance:
+	# Probabilidad rara estilo Easter Egg de FNaF 2 (1/100 por defecto, o 100% si activó el ritual Easter Egg)
+	var effective_chance := 1.0 if easter_egg_guaranteed_next_death else fnaf_minigame_chance
+	easter_egg_guaranteed_next_death = false
+	if randf() < effective_chance:
 		death_overlay.visible = false
 		_launch_fnaf_death_minigame(my_seq, v_text, b_text)
 	else:
@@ -1038,8 +1073,35 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_force_fnaf_minigame_for_demo()
 			return
 
+		# Easter Egg 1: Parpadear el farol [E] 5 veces rápidas junto a una Estatua Llorona (como la linterna en FNaF 2)
+		if k_f4 == KEY_E and is_instance_valid(player) and player.near_hideout_count > 0 and not has_node("FnafNightmareOverlay"):
+			statue_lantern_flicker_window = 2.4
+			statue_lantern_flicker_count += 1
+			if statue_lantern_flicker_count >= 5:
+				statue_lantern_flicker_count = 0
+				easter_egg_guaranteed_next_death = true
+				_play_sfx(rancor_chord_stream)
+				_show_notice("👁 LA ESTATUA LLORONA DESPERTÓ EL ECO... (Pesadilla 8-Bit Invocada)", 3.5)
+				_force_fnaf_minigame_for_demo()
+				return
+
+		# Easter Egg 2: Teclear "1987" (clásico de FNaF) o "ABEL" durante la partida
+		var ch_str := OS.get_keycode_string(k_f4).to_upper()
+		if ch_str.begins_with("KP "):
+			ch_str = ch_str.substr(3, 1)
+		if ch_str.length() == 1 and "1987ABEL".contains(ch_str):
+			secret_code_buffer = (secret_code_buffer + ch_str).right(6)
+			if (secret_code_buffer.ends_with("1987") or secret_code_buffer.ends_with("ABEL")) and not has_node("FnafNightmareOverlay"):
+				secret_code_buffer = ""
+				easter_egg_guaranteed_next_death = true
+				_play_sfx(rancor_chord_stream)
+				_force_fnaf_minigame_for_demo()
+				return
+
 	if event.is_action_pressed("moee_mute"):
 		muted = not muted
+		GameProgressScript.music_muted = muted
+		GameProgressScript.save_game()
 		if music_player:
 			music_player.volume_db = -80.0 if muted else -11.0
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://moe_editable/scripts/level2/fnaf_nightmare_minigame.gd" id="1_fnaf"]
 [ext_resource type="PackedScene" path="res://moe_editable/prefabs/level2/murmur_boid.tscn" id="2_mboid"]
@@ -6,9 +6,35 @@
 [sub_resource type="CircleShape2D" id="CircleShape2D_nplayer"]
 radius = 9.0
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
+size = Vector2(588, 12)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v"]
+size = Vector2(12, 276)
+
 [node name="FnafNightmareMinigame" type="Node2D"]
 texture_filter = 1
 script = ExtResource("1_fnaf")
+
+[node name="ArenaWalls" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="WallNorth" type="CollisionShape2D" parent="ArenaWalls"]
+position = Vector2(320, 50)
+shape = SubResource("RectangleShape2D_wall_h")
+
+[node name="WallSouth" type="CollisionShape2D" parent="ArenaWalls"]
+position = Vector2(320, 322)
+shape = SubResource("RectangleShape2D_wall_h")
+
+[node name="WallWest" type="CollisionShape2D" parent="ArenaWalls"]
+position = Vector2(28, 186)
+shape = SubResource("RectangleShape2D_wall_v")
+
+[node name="WallEast" type="CollisionShape2D" parent="ArenaWalls"]
+position = Vector2(612, 186)
+shape = SubResource("RectangleShape2D_wall_v")
 
 [node name="NightmarePlayer" type="CharacterBody2D" parent="."]
 position = Vector2(320, 184)
@@ -22,52 +48,48 @@ shape = SubResource("CircleShape2D_nplayer")
 [node name="MurmurSwarm" type="Node2D" parent="."]
 
 [node name="MurmurBoid_01" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
-position = Vector2(88, 76)
-murmur_text = "«¡Hermano de asesino!»"
+position = Vector2(462, 184)
 
 [node name="MurmurBoid_02" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
-position = Vector2(118, 96)
-murmur_text = "«¡Abel mató a su amigo!»"
+position = Vector2(442, 244)
 
 [node name="MurmurBoid_03" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
-position = Vector2(76, 114)
-murmur_text = "«¡Robaron nuestra lluvia!»"
+position = Vector2(390, 288)
 
 [node name="MurmurBoid_04" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
-position = Vector2(548, 78)
-murmur_text = "«¡El Consejo tenía razón!»"
+position = Vector2(320, 300)
 
 [node name="MurmurBoid_05" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
-position = Vector2(520, 102)
-murmur_text = "«¡Huyeron como cobardes!»"
+position = Vector2(250, 288)
 
 [node name="MurmurBoid_06" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
-position = Vector2(562, 118)
-murmur_text = "«¡Rompieron el Pacto!»"
+position = Vector2(198, 244)
 
 [node name="MurmurBoid_07" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
-position = Vector2(96, 286)
-murmur_text = "«¡Nos dejaron morir de sed!»"
+position = Vector2(178, 184)
 
 [node name="MurmurBoid_08" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
-position = Vector2(132, 300)
-murmur_text = "«¡Traidores del valle!»"
+position = Vector2(198, 124)
 
 [node name="MurmurBoid_09" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
-position = Vector2(540, 284)
-murmur_text = "«¡Culpables de la escarcha!»"
+position = Vector2(250, 80)
 
 [node name="MurmurBoid_10" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
-position = Vector2(506, 302)
-murmur_text = "«¡Fuera de nuestro pueblo!»"
+position = Vector2(320, 70)
+
+[node name="MurmurBoid_11" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
+position = Vector2(390, 80)
+
+[node name="MurmurBoid_12" parent="MurmurSwarm" instance=ExtResource("2_mboid")]
+position = Vector2(442, 124)
 
 [node name="Audio" type="Node" parent="."]
 
 [node name="Sfx" type="AudioStreamPlayer" parent="Audio"]
-volume_db = -8.0
+volume_db = -4.0
 
 [node name="Drone" type="AudioStreamPlayer" parent="Audio"]
-volume_db = -11.0
+volume_db = -13.0
 
 [node name="HUD" type="CanvasLayer" parent="."]
 layer = 25

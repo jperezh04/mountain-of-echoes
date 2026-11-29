@@ -68,7 +68,7 @@ collision_layer = 0
 collision_mask = 2
 script = ExtResource("5_e02qg")
 kind = "memory_rune"
-title_text = "I. El Pacto Roto y la Trampa contra Abel"
+title_text = "I. La Cuerda que Faltaba"
 
 [node name="MemoryRune_02_Ninos" type="Area2D" parent="Objects" unique_id=201108026 instance=ExtResource("6_tkjm6")]
 texture_filter = 1
@@ -78,7 +78,7 @@ collision_mask = 2
 script = ExtResource("5_e02qg")
 kind = "memory_rune"
 rune_id = 2
-title_text = "II. El Odio del Pueblo y la Luz en los Niños"
+title_text = "II. Ceniza y Flores de Escarcha"
 
 [node name="MemoryRune_03_Sistema" type="Area2D" parent="Objects" unique_id=1983204396 instance=ExtResource("6_tkjm6")]
 texture_filter = 1
@@ -88,7 +88,7 @@ collision_mask = 2
 script = ExtResource("5_e02qg")
 kind = "memory_rune"
 rune_id = 3
-title_text = "III. Las Pruebas contra el Consejo Corrupto"
+title_text = "III. La Llave Bajo la Represa"
 
 [node name="BrotherAmulet_PermanentShield" type="Area2D" parent="Objects" unique_id=1779085760 instance=ExtResource("7_7inj2")]
 texture_filter = 1
@@ -97,7 +97,7 @@ collision_layer = 0
 collision_mask = 2
 script = ExtResource("5_e02qg")
 kind = "permanent_shield"
-title_text = "Amuleto y Testimonio de Abel"
+title_text = "Amuleto Grabado de Abel"
 
 [node name="Relic_LightRadius" type="Area2D" parent="Objects" unique_id=248982254 instance=ExtResource("8_imk7k")]
 texture_filter = 1
@@ -242,8 +242,8 @@ collision_layer = 0
 collision_mask = 2
 script = ExtResource("5_e02qg")
 kind = "rancor_trap"
-title_text = "LA CALUMNIA DEL CONSEJO CONTRA ABEL"
-lore_text = "«¡El Consejo lo confirmó! ¡Abel causó la muerte de su amigo cuando lo descubrió robando el agua y luego huyó a la montaña para dejarnos morir de sed!»"
+title_text = "RUMOR EN LA PLAZA SECA"
+lore_text = "«Desde que el otro subió a la represa y su amigo no bajó, nos racionan hasta el rocío. Algo habrán escondido...»"
 
 [node name="RancorTrap_02" type="Area2D" parent="Objects" unique_id=107174372 instance=ExtResource("12_4u4ta")]
 texture_filter = 1
@@ -253,8 +253,8 @@ collision_mask = 2
 script = ExtResource("5_e02qg")
 kind = "rancor_trap"
 rune_id = 2
-title_text = "DISCUSIÓN CON ABEL ANTES DE PARTIR"
-lore_text = "«¡Nos acusan de traidores y asesinos sin una prueba, Abel! ¿Y todavía subes con tu arpa para devolverles la lluvia a esos hipócritas?!»"
+title_text = "PALABRAS JUNTO AL PORTÓN"
+lore_text = "«¿Para qué llevas el arpa si ya nos condenaron en el estrado, Abel? Ni siquiera nos dejan acercarnos al pozo.»"
 
 [node name="RancorTrap_03" type="Area2D" parent="Objects" unique_id=1775271661 instance=ExtResource("12_4u4ta")]
 texture_filter = 1
@@ -264,8 +264,8 @@ collision_mask = 2
 script = ExtResource("5_e02qg")
 kind = "rancor_trap"
 rune_id = 3
-title_text = "EL VENENO EN LAS CALLES DEL VALLE"
-lore_text = "«¡Esa familia rompió el Pacto del Eco! ¡Por culpa de Abel la montaña congeló las nubes y todavía se atreven a mirarnos a la cara!»"
+title_text = "PUERTAS MARCADAS CON CAL"
+lore_text = "Postigos que se cierran de golpe al oír tus pasos y murmullos repetidos por gente que jamás conoció a tu hermano."
 
 [node name="InstakillZone_PuenteQuebrado" type="Area2D" parent="Objects" unique_id=585371440 instance=ExtResource("13_ugybr")]
 texture_filter = 1
