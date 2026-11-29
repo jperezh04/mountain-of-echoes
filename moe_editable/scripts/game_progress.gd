@@ -8,24 +8,27 @@ extends RefCounted
 const PlayerScript = preload("res://moe_editable/scripts/player.gd")
 
 const SAVE_VERSION := 1
-const TOTAL_LEVELS := 3
-const RUNES_PER_LEVEL := {1: 3, 2: 3, 3: 3}
-const VESTIGES_PER_LEVEL := {1: 10, 2: 6, 3: 4}
+const TOTAL_LEVELS := 4
+const RUNES_PER_LEVEL := {1: 3, 2: 3, 3: 3, 4: 0}
+const VESTIGES_PER_LEVEL := {1: 10, 2: 6, 3: 4, 4: 3}
 
 const LEVEL_SCENES := {
 	1: "res://moe_editable/level1_pass.tscn",
 	2: "res://moe_editable/shadow_abyss_level.tscn",
 	3: "res://moe_editable/level3_sanctuary.tscn",
+	4: "res://moe_editable/level4_escape.tscn",
 }
 const LEVEL_NAMES := {
 	1: "El Paso de los Guardianes",
 	2: "El Abismo de los Ecos",
 	3: "El Santuario de la Cumbre",
+	4: "El Escape de la Montaña",
 }
 const LEVEL_CHAPTERS := {
 	1: "I. El Paso de los Guardianes",
 	2: "II. El Abismo de los Ecos",
 	3: "III. El Santuario de la Cumbre",
+	4: "IV. El Escape de la Montaña",
 }
 
 ## Ruta del archivo de guardado (las pruebas automáticas la sustituyen por una temporal).

@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://moe_editable/scripts/avalanche_wall.gd" id="1_aval"]
+
+[node name="AvalancheWall" type="Node2D"]
+z_index = 9
+script = ExtResource("1_aval")
+base_speed = 166.0
+catchup_speed = 218.0
+mercy_speed = 152.0
+stop_x = 4800.0

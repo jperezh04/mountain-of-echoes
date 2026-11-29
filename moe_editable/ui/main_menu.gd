@@ -60,6 +60,7 @@ var lbl_top_stats_select: Label
 var card_lvl1: Panel
 var card_lvl2: Panel
 var card_lvl3: Panel
+var card_lvl4: Panel
 var card_arcade: Panel
 
 var lbl_l1_status: Label
@@ -81,6 +82,14 @@ var lbl_l3_seal_text: Label
 var lbl_l3_desc: Label
 var lbl_l3_stats: Label
 var btn_play_lvl_03: Button
+
+var lbl_l4_kicker: Label
+var lbl_l4_status: Label
+var lbl_l4_seal_icon: Label
+var lbl_l4_seal_text: Label
+var lbl_l4_desc: Label
+var lbl_l4_stats: Label
+var btn_play_lvl_04: Button
 
 var lbl_arc_kicker: Label
 var lbl_arc_status: Label
@@ -281,7 +290,7 @@ func _build_main_view() -> void:
 	lbl_echoes.add_theme_color_override("font_shadow_color", Color(0.66, 0.47, 1.0, 0.35))
 	lbl_echoes.add_theme_constant_override("shadow_offset_y", 2)
 
-	_add_label(main_view, "────────   ASCENSO EN TRES ACTOS   ────────", Vector2(54, 154), Vector2(380, 22), font_sans, 11, Color(0.50, 0.88, 0.96, 0.82))
+	_add_label(main_view, "────────   ASCENSO Y ESCAPE EN CUATRO ACTOS   ────────", Vector2(54, 154), Vector2(440, 22), font_sans, 11, Color(0.50, 0.88, 0.96, 0.82))
 
 	# Pastilla musical superior derecha
 	btn_music_pill = Button.new()
@@ -534,7 +543,7 @@ func _build_level_select_view() -> void:
 	btn_back_to_menu.pressed.connect(_on_back_to_menu_pressed)
 	level_select_view.add_child(btn_back_to_menu)
 
-	_add_label(level_select_view, "HISTORIA PRINCIPAL · 3 CAPÍTULOS + SECRETO", Vector2(380, 18), Vector2(520, 20), font_sans, 11, Color(0.4, 0.95, 1.0, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	_add_label(level_select_view, "HISTORIA PRINCIPAL · 4 CAPÍTULOS + BONUS SECRETO", Vector2(360, 18), Vector2(560, 20), font_sans, 11, Color(0.4, 0.95, 1.0, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
 	_add_label(level_select_view, "EL SENDERO DE LA MONTAÑA", Vector2(340, 38), Vector2(600, 36), font_sans, 26, Color(0.96, 0.98, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 
 	var stats_pill := Panel.new()
@@ -542,12 +551,12 @@ func _build_level_select_view() -> void:
 	stats_pill.size = Vector2(280, 38)
 	stats_pill.add_theme_stylebox_override("panel", _make_stylebox(Color(0.06, 0.11, 0.18, 0.92), Color(0.2, 0.34, 0.46, 0.9), 1, 18))
 	level_select_view.add_child(stats_pill)
-	lbl_top_stats_select = _add_label(stats_pill, "◆ RUNAS 0/9  ·  ✦ VESTIGIOS 0/20", Vector2(8, 9), Vector2(264, 22), font_sans, 11, Color(1.0, 0.86, 0.42, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	lbl_top_stats_select = _add_label(stats_pill, "◆ RUNAS 0/9  ·  ✦ VESTIGIOS 0/23", Vector2(8, 9), Vector2(264, 22), font_sans, 11, Color(1.0, 0.86, 0.42, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 
-	# 4 Tarjetas alineadas y simétricas (ancho 286, separación 22, inicio x = 36)
-	var card_y := 162.0
+	# 4 Tarjetas de Capítulos alineadas arriba (ancho 286, alto 414, separación 22, inicio x = 36)
+	var card_y := 110.0
 	var card_w := 286.0
-	var card_h := 476.0
+	var card_h := 414.0
 	var gap := 22.0
 
 	# --- TARJETA 1: NIVEL 01 ---
@@ -556,12 +565,12 @@ func _build_level_select_view() -> void:
 	card_lvl1.size = Vector2(card_w, card_h)
 	level_select_view.add_child(card_lvl1)
 
-	_add_label(card_lvl1, "● CAPÍTULO I", Vector2(18, 18), Vector2(120, 20), font_sans, 11, Color(0.4, 0.95, 1.0, 1.0))
-	lbl_l1_status = _add_label(card_lvl1, "DISPONIBLE", Vector2(140, 18), Vector2(128, 20), font_sans, 11, Color(1.0, 0.82, 0.35, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+	_add_label(card_lvl1, "● CAPÍTULO I", Vector2(16, 14), Vector2(120, 20), font_sans, 11, Color(0.4, 0.95, 1.0, 1.0))
+	lbl_l1_status = _add_label(card_lvl1, "DISPONIBLE", Vector2(138, 14), Vector2(132, 20), font_sans, 11, Color(1.0, 0.82, 0.35, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	var thumb1 := TextureRect.new()
-	thumb1.position = Vector2(18, 48)
-	thumb1.size = Vector2(250, 134)
+	thumb1.position = Vector2(16, 40)
+	thumb1.size = Vector2(254, 112)
 	thumb1.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	thumb1.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	if ResourceLoader.exists(TEX_THUMB_01):
@@ -569,27 +578,27 @@ func _build_level_select_view() -> void:
 	card_lvl1.add_child(thumb1)
 
 	lbl_l1_arcade_badge = Panel.new()
-	lbl_l1_arcade_badge.position = Vector2(26, 150)
-	lbl_l1_arcade_badge.size = Vector2(150, 24)
+	lbl_l1_arcade_badge.position = Vector2(24, 122)
+	lbl_l1_arcade_badge.size = Vector2(148, 22)
 	lbl_l1_arcade_badge.add_theme_stylebox_override("panel", _make_stylebox(Color(0.11, 0.1, 0.06, 0.94), Color(1.0, 0.82, 0.35, 0.88), 1, 10))
 	card_lvl1.add_child(lbl_l1_arcade_badge)
-	_add_label(lbl_l1_arcade_badge, "★ Recreativa hallada", Vector2(8, 4), Vector2(134, 16), font_sans, 10, Color(1.0, 0.86, 0.35, 1.0))
+	_add_label(lbl_l1_arcade_badge, "★ Recreativa hallada", Vector2(8, 3), Vector2(132, 16), font_sans, 10, Color(1.0, 0.86, 0.35, 1.0))
 
-	_add_label(card_lvl1, "01 · El Paso de los Guardianes", Vector2(18, 196), Vector2(250, 26), font_sans, 15, Color(1.0, 1.0, 1.0, 1.0))
-	var d1 := _add_label(card_lvl1, "Cuatro tramos de glaciar, hielo resbaladizo, ráfagas, corrientes térmicas y placas frágiles hasta el Puente Antiguo.", Vector2(18, 224), Vector2(250, 74), font_sans, 12, Color(0.7, 0.78, 0.88, 1.0))
+	_add_label(card_lvl1, "01 · El Paso de los Guardianes", Vector2(16, 162), Vector2(254, 24), font_sans, 14, Color(1.0, 1.0, 1.0, 1.0))
+	var d1 := _add_label(card_lvl1, "Cuatro actos sobre hielo, ráfagas, corrientes térmicas y placas frágiles hasta el Puente Antiguo.", Vector2(16, 188), Vector2(254, 68), font_sans, 11, Color(0.7, 0.78, 0.88, 1.0))
 	d1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	var box1 := Panel.new()
-	box1.position = Vector2(18, 326)
-	box1.size = Vector2(250, 56)
+	box1.position = Vector2(16, 282)
+	box1.size = Vector2(254, 52)
 	box1.add_theme_stylebox_override("panel", _make_stylebox(Color(0.03, 0.06, 0.11, 0.9), Color(0.14, 0.24, 0.34, 0.8), 1, 8))
 	card_lvl1.add_child(box1)
-	lbl_l1_stats = _add_label(box1, "◆ Runas 0/3  ·  ⏱ --:--\n✦ Vestigios 0/10", Vector2(10, 8), Vector2(230, 40), font_sans, 11, Color(0.84, 0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	lbl_l1_stats = _add_label(box1, "◆ Runas 0/3  ·  ⏱ --:--\n✦ Vestigios 0/10", Vector2(10, 7), Vector2(234, 38), font_sans, 11, Color(0.84, 0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 
 	btn_play_lvl_01 = Button.new()
 	btn_play_lvl_01.name = "BtnPlayLevel01"
-	btn_play_lvl_01.position = Vector2(18, 404)
-	btn_play_lvl_01.size = Vector2(250, 50)
+	btn_play_lvl_01.position = Vector2(16, 350)
+	btn_play_lvl_01.size = Vector2(254, 46)
 	btn_play_lvl_01.text = "JUGAR NIVEL 01   →"
 	btn_play_lvl_01.pressed.connect(func() -> void: _launch_level(1))
 	card_lvl1.add_child(btn_play_lvl_01)
@@ -600,33 +609,33 @@ func _build_level_select_view() -> void:
 	card_lvl2.size = Vector2(card_w, card_h)
 	level_select_view.add_child(card_lvl2)
 
-	lbl_l2_kicker = _add_label(card_lvl2, "🔒 CAPÍTULO II", Vector2(18, 18), Vector2(130, 20), font_sans, 11, Color(0.68, 0.48, 1.0, 1.0))
-	lbl_l2_status = _add_label(card_lvl2, "BLOQUEADO", Vector2(146, 18), Vector2(122, 20), font_sans, 11, Color(0.55, 0.62, 0.72, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+	lbl_l2_kicker = _add_label(card_lvl2, "🔒 CAPÍTULO II", Vector2(16, 14), Vector2(130, 20), font_sans, 11, Color(0.68, 0.48, 1.0, 1.0))
+	lbl_l2_status = _add_label(card_lvl2, "BLOQUEADO", Vector2(146, 14), Vector2(124, 20), font_sans, 11, Color(0.55, 0.62, 0.72, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	thumb_l2 = TextureRect.new()
-	thumb_l2.position = Vector2(18, 48)
-	thumb_l2.size = Vector2(250, 134)
+	thumb_l2.position = Vector2(16, 40)
+	thumb_l2.size = Vector2(254, 112)
 	thumb_l2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	thumb_l2.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	if ResourceLoader.exists(TEX_THUMB_02):
 		thumb_l2.texture = load(TEX_THUMB_02)
 	card_lvl2.add_child(thumb_l2)
 
-	_add_label(card_lvl2, "02 · El Abismo de los Ecos", Vector2(18, 196), Vector2(250, 26), font_sans, 15, Color(0.96, 0.97, 1.0, 1.0))
-	lbl_l2_desc = _add_label(card_lvl2, "", Vector2(18, 224), Vector2(250, 74), font_sans, 12, Color(0.66, 0.74, 0.84, 1.0))
+	_add_label(card_lvl2, "02 · El Abismo de los Ecos", Vector2(16, 162), Vector2(254, 24), font_sans, 14, Color(0.96, 0.97, 1.0, 1.0))
+	lbl_l2_desc = _add_label(card_lvl2, "", Vector2(16, 188), Vector2(254, 68), font_sans, 11, Color(0.66, 0.74, 0.84, 1.0))
 	lbl_l2_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	var box2 := Panel.new()
-	box2.position = Vector2(18, 326)
-	box2.size = Vector2(250, 56)
+	box2.position = Vector2(16, 282)
+	box2.size = Vector2(254, 52)
 	box2.add_theme_stylebox_override("panel", _make_stylebox(Color(0.03, 0.06, 0.11, 0.9), Color(0.16, 0.22, 0.34, 0.8), 1, 8))
 	card_lvl2.add_child(box2)
-	lbl_l2_stats = _add_label(box2, "", Vector2(10, 8), Vector2(230, 40), font_sans, 11, Color(0.8, 0.85, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	lbl_l2_stats = _add_label(box2, "", Vector2(10, 7), Vector2(234, 38), font_sans, 11, Color(0.8, 0.85, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 
 	btn_play_lvl_02 = Button.new()
 	btn_play_lvl_02.name = "BtnPlayLevel02"
-	btn_play_lvl_02.position = Vector2(18, 404)
-	btn_play_lvl_02.size = Vector2(250, 50)
+	btn_play_lvl_02.position = Vector2(16, 350)
+	btn_play_lvl_02.size = Vector2(254, 46)
 	btn_play_lvl_02.pressed.connect(func() -> void: _launch_level(2))
 	card_lvl2.add_child(btn_play_lvl_02)
 
@@ -636,70 +645,104 @@ func _build_level_select_view() -> void:
 	card_lvl3.size = Vector2(card_w, card_h)
 	level_select_view.add_child(card_lvl3)
 
-	lbl_l3_kicker = _add_label(card_lvl3, "🔒 CAPÍTULO III", Vector2(18, 18), Vector2(130, 20), font_sans, 11, Color(1.0, 0.82, 0.38, 1.0))
-	lbl_l3_status = _add_label(card_lvl3, "BLOQUEADO", Vector2(146, 18), Vector2(122, 20), font_sans, 11, Color(0.55, 0.62, 0.72, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+	lbl_l3_kicker = _add_label(card_lvl3, "🔒 CAPÍTULO III", Vector2(16, 14), Vector2(130, 20), font_sans, 11, Color(1.0, 0.82, 0.38, 1.0))
+	lbl_l3_status = _add_label(card_lvl3, "BLOQUEADO", Vector2(146, 14), Vector2(124, 20), font_sans, 11, Color(0.55, 0.62, 0.72, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	var seal_box := Panel.new()
-	seal_box.position = Vector2(18, 48)
-	seal_box.size = Vector2(250, 134)
+	seal_box.position = Vector2(16, 40)
+	seal_box.size = Vector2(254, 112)
 	seal_box.add_theme_stylebox_override("panel", _make_stylebox(Color(0.03, 0.05, 0.1, 0.92), Color(0.22, 0.28, 0.38, 0.78), 1, 10))
 	card_lvl3.add_child(seal_box)
-	lbl_l3_seal_icon = _add_label(seal_box, "🔒", Vector2(0, 26), Vector2(250, 42), font_sans, 30, Color(0.65, 0.72, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
-	lbl_l3_seal_text = _add_label(seal_box, "SELLADO", Vector2(0, 82), Vector2(250, 22), font_sans, 11, Color(0.65, 0.72, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+	lbl_l3_seal_icon = _add_label(seal_box, "🔒", Vector2(0, 18), Vector2(254, 42), font_sans, 28, Color(0.65, 0.72, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+	lbl_l3_seal_text = _add_label(seal_box, "SELLADO", Vector2(0, 68), Vector2(254, 22), font_sans, 11, Color(0.65, 0.72, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 
-	_add_label(card_lvl3, "03 · El Santuario de la Cumbre", Vector2(18, 196), Vector2(250, 26), font_sans, 15, Color(0.96, 0.97, 1.0, 1.0))
-	lbl_l3_desc = _add_label(card_lvl3, "", Vector2(18, 224), Vector2(250, 74), font_sans, 12, Color(0.66, 0.74, 0.84, 1.0))
+	_add_label(card_lvl3, "03 · El Santuario de la Cumbre", Vector2(16, 162), Vector2(254, 24), font_sans, 14, Color(0.96, 0.97, 1.0, 1.0))
+	lbl_l3_desc = _add_label(card_lvl3, "", Vector2(16, 188), Vector2(254, 68), font_sans, 11, Color(0.66, 0.74, 0.84, 1.0))
 	lbl_l3_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	var box3 := Panel.new()
-	box3.position = Vector2(18, 326)
-	box3.size = Vector2(250, 56)
+	box3.position = Vector2(16, 282)
+	box3.size = Vector2(254, 52)
 	box3.add_theme_stylebox_override("panel", _make_stylebox(Color(0.03, 0.06, 0.11, 0.9), Color(0.16, 0.22, 0.34, 0.8), 1, 8))
 	card_lvl3.add_child(box3)
-	lbl_l3_stats = _add_label(box3, "", Vector2(10, 8), Vector2(230, 40), font_sans, 11, Color(0.8, 0.85, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	lbl_l3_stats = _add_label(box3, "", Vector2(10, 7), Vector2(234, 38), font_sans, 11, Color(0.8, 0.85, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 
 	btn_play_lvl_03 = Button.new()
 	btn_play_lvl_03.name = "BtnPlayLevel03"
-	btn_play_lvl_03.position = Vector2(18, 404)
-	btn_play_lvl_03.size = Vector2(250, 50)
+	btn_play_lvl_03.position = Vector2(16, 350)
+	btn_play_lvl_03.size = Vector2(254, 46)
 	btn_play_lvl_03.pressed.connect(func() -> void: _launch_level(3))
 	card_lvl3.add_child(btn_play_lvl_03)
 
-	# --- TARJETA 4: BONUS SECRETO CAT-A-PULT ---
+	# --- TARJETA 4: NIVEL 04 (EL ESCAPE DE LA MONTAÑA) ---
+	card_lvl4 = Panel.new()
+	card_lvl4.position = Vector2(36 + (card_w + gap) * 3.0, card_y)
+	card_lvl4.size = Vector2(card_w, card_h)
+	level_select_view.add_child(card_lvl4)
+
+	lbl_l4_kicker = _add_label(card_lvl4, "🔒 CAPÍTULO IV", Vector2(16, 14), Vector2(130, 20), font_sans, 11, Color(1.0, 0.62, 0.38, 1.0))
+	lbl_l4_status = _add_label(card_lvl4, "BLOQUEADO", Vector2(146, 14), Vector2(124, 20), font_sans, 11, Color(0.55, 0.62, 0.72, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+
+	var seal_box4 := Panel.new()
+	seal_box4.position = Vector2(16, 40)
+	seal_box4.size = Vector2(254, 112)
+	seal_box4.add_theme_stylebox_override("panel", _make_stylebox(Color(0.05, 0.04, 0.09, 0.92), Color(0.28, 0.22, 0.34, 0.78), 1, 10))
+	card_lvl4.add_child(seal_box4)
+	lbl_l4_seal_icon = _add_label(seal_box4, "🔒", Vector2(0, 18), Vector2(254, 42), font_sans, 28, Color(0.65, 0.72, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+	lbl_l4_seal_text = _add_label(seal_box4, "DESHIELO SELLADO", Vector2(0, 68), Vector2(254, 22), font_sans, 11, Color(0.65, 0.72, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+
+	_add_label(card_lvl4, "04 · El Escape de la Montaña", Vector2(16, 162), Vector2(254, 24), font_sans, 14, Color(0.96, 0.97, 1.0, 1.0))
+	lbl_l4_desc = _add_label(card_lvl4, "", Vector2(16, 188), Vector2(254, 68), font_sans, 11, Color(0.66, 0.74, 0.84, 1.0))
+	lbl_l4_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	var box4 := Panel.new()
+	box4.position = Vector2(16, 282)
+	box4.size = Vector2(254, 52)
+	box4.add_theme_stylebox_override("panel", _make_stylebox(Color(0.03, 0.06, 0.11, 0.9), Color(0.24, 0.18, 0.28, 0.8), 1, 8))
+	card_lvl4.add_child(box4)
+	lbl_l4_stats = _add_label(box4, "", Vector2(10, 7), Vector2(234, 38), font_sans, 11, Color(0.84, 0.86, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+
+	btn_play_lvl_04 = Button.new()
+	btn_play_lvl_04.name = "BtnPlayLevel04"
+	btn_play_lvl_04.position = Vector2(16, 350)
+	btn_play_lvl_04.size = Vector2(254, 46)
+	btn_play_lvl_04.pressed.connect(func() -> void: _launch_level(4))
+	card_lvl4.add_child(btn_play_lvl_04)
+
+	# --- FRANJA INFERIOR DEDICADA: BONUS SECRETO CAT-A-PULT ---
 	card_arcade = Panel.new()
-	card_arcade.position = Vector2(36 + (card_w + gap) * 3.0, card_y)
-	card_arcade.size = Vector2(card_w, card_h)
+	card_arcade.position = Vector2(36, 544)
+	card_arcade.size = Vector2(1208, 144)
 	level_select_view.add_child(card_arcade)
 
-	lbl_arc_kicker = _add_label(card_arcade, "🔒 BONUS SECRETO", Vector2(18, 18), Vector2(160, 20), font_sans, 10, Color(1.0, 0.82, 0.3, 1.0))
-	lbl_arc_status = _add_label(card_arcade, "OCULTO", Vector2(182, 18), Vector2(86, 20), font_sans, 10, Color(0.6, 0.66, 0.76, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
-
 	thumb_arc = TextureRect.new()
-	thumb_arc.position = Vector2(18, 48)
-	thumb_arc.size = Vector2(250, 134)
+	thumb_arc.position = Vector2(18, 18)
+	thumb_arc.size = Vector2(210, 108)
 	thumb_arc.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	thumb_arc.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	if ResourceLoader.exists(TEX_THUMB_CAT):
 		thumb_arc.texture = load(TEX_THUMB_CAT)
 	card_arcade.add_child(thumb_arc)
 
-	lbl_arc_score = _add_label(card_arcade, "", Vector2(26, 156), Vector2(234, 20), font_sans, 10, Color(1.0, 0.88, 0.35, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
-	lbl_arc_title = _add_label(card_arcade, "??? · Cámara Secreta", Vector2(18, 196), Vector2(250, 26), font_sans, 15, Color(1.0, 1.0, 1.0, 1.0))
-	lbl_arc_desc = _add_label(card_arcade, "", Vector2(18, 224), Vector2(250, 74), font_sans, 12, Color(0.7, 0.76, 0.84, 1.0))
+	lbl_arc_kicker = _add_label(card_arcade, "🔒 BONUS SECRETO", Vector2(246, 16), Vector2(220, 20), font_sans, 11, Color(1.0, 0.82, 0.3, 1.0))
+	lbl_arc_status = _add_label(card_arcade, "OCULTO", Vector2(476, 16), Vector2(120, 20), font_sans, 11, Color(0.6, 0.66, 0.76, 1.0))
+	lbl_arc_score = _add_label(card_arcade, "", Vector2(610, 16), Vector2(260, 20), font_sans, 11, Color(1.0, 0.88, 0.35, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+	lbl_arc_title = _add_label(card_arcade, "??? · Cámara Secreta", Vector2(246, 40), Vector2(620, 26), font_sans, 17, Color(1.0, 1.0, 1.0, 1.0))
+	lbl_arc_desc = _add_label(card_arcade, "", Vector2(246, 68), Vector2(620, 56), font_sans, 12, Color(0.7, 0.76, 0.84, 1.0))
 	lbl_arc_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	var reward_box := Panel.new()
-	reward_box.position = Vector2(18, 326)
-	reward_box.size = Vector2(250, 56)
+	reward_box.position = Vector2(890, 18)
+	reward_box.size = Vector2(296, 48)
 	reward_box.add_theme_stylebox_override("panel", _make_stylebox(Color(0.05, 0.06, 0.1, 0.92), Color(0.45, 0.38, 0.18, 0.75), 1, 8))
 	card_arcade.add_child(reward_box)
-	lbl_arc_reward_top = _add_label(reward_box, "", Vector2(10, 8), Vector2(230, 18), font_sans, 11, Color(1.0, 0.82, 0.3, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
-	lbl_arc_reward_sub = _add_label(reward_box, "", Vector2(10, 28), Vector2(230, 18), font_sans, 11, Color(0.84, 0.88, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	lbl_arc_reward_top = _add_label(reward_box, "", Vector2(10, 6), Vector2(276, 18), font_sans, 11, Color(1.0, 0.82, 0.3, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	lbl_arc_reward_sub = _add_label(reward_box, "", Vector2(10, 24), Vector2(276, 18), font_sans, 11, Color(0.84, 0.88, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 
 	btn_play_catapult_select = Button.new()
 	btn_play_catapult_select.name = "BtnPlayCatapultSelect"
-	btn_play_catapult_select.position = Vector2(18, 404)
-	btn_play_catapult_select.size = Vector2(250, 50)
+	btn_play_catapult_select.position = Vector2(890, 78)
+	btn_play_catapult_select.size = Vector2(296, 48)
 	btn_play_catapult_select.pressed.connect(_on_catapult_pressed)
 	card_arcade.add_child(btn_play_catapult_select)
 
@@ -1064,6 +1107,57 @@ func _refresh_level_cards() -> void:
 		btn_play_lvl_03.text = "🔒  BLOQUEADO"
 		_style_button(btn_play_lvl_03, Color(0.06, 0.08, 0.12, 0.8), Color(0.18, 0.22, 0.3, 0.7), Color(0.06, 0.08, 0.12, 0.8), Color(0.18, 0.22, 0.3, 0.7), Color(0.45, 0.5, 0.6, 0.9), Color(0.45, 0.5, 0.6, 0.9), font_sans, 12, 12)
 		btn_play_lvl_03.mouse_default_cursor_shape = Control.CURSOR_ARROW
+
+	# --- NIVEL 04 (Desbloqueado al vencer al Eco de la Duda y despertar el Santuario) ---
+	var l4_open := GAME_PROGRESS.is_level_unlocked(4)
+	var l4_done := GAME_PROGRESS.is_completed(4)
+	if l4_open:
+		card_lvl4.add_theme_stylebox_override("panel", _make_stylebox(Color(0.09, 0.07, 0.14, 0.94), Color(1.0, 0.62, 0.34, 0.94), 2, 16))
+		lbl_l4_kicker.text = "● CAPÍTULO IV"
+		lbl_l4_kicker.add_theme_color_override("font_color", Color(1.0, 0.68, 0.36, 1.0))
+		lbl_l4_status.text = "✓ COMPLETADO" if l4_done else "DISPONIBLE"
+		lbl_l4_status.add_theme_color_override("font_color", Color(0.45, 0.95, 0.65, 1.0) if l4_done else Color(1.0, 0.72, 0.40, 1.0))
+		lbl_l4_seal_icon.text = "☀"
+		lbl_l4_seal_icon.add_theme_color_override("font_color", Color(1.0, 0.78, 0.42, 1.0))
+		lbl_l4_seal_text.text = "AVALANCHA DE DESHIELO"
+		lbl_l4_seal_text.add_theme_color_override("font_color", Color(1.0, 0.84, 0.56, 0.95))
+		lbl_l4_desc.text = "La cumbre se desploma tras despertar el canto. Huye de la avalancha hacia el valle y descubre tu epílogo."
+		var end_tag4 := "Final %d/3 alcanzado" % GAME_PROGRESS.ending_id if GAME_PROGRESS.ending_id > 0 else "Epílogo cinematográfico"
+		lbl_l4_stats.text = "⏱ %s  ·  ✦ Ecos %d/3\n%s" % [
+			GAME_PROGRESS.format_time(float(GAME_PROGRESS.best_times.get(4, 0.0))),
+			GAME_PROGRESS.vestiges_in_level(4),
+			end_tag4,
+		]
+		btn_play_lvl_04.disabled = false
+		btn_play_lvl_04.text = "REJUGAR ESCAPE   →" if l4_done else "ESCAPAR AL VALLE   →"
+		_style_button(
+			btn_play_lvl_04,
+			Color(0.95, 0.56, 0.24, 1.0),
+			Color(1.0, 0.84, 0.52, 1.0),
+			Color(1.0, 0.68, 0.34, 1.0),
+			Color(1.0, 1.0, 1.0, 1.0),
+			Color(0.05, 0.04, 0.08, 1.0),
+			Color(0.02, 0.02, 0.05, 1.0),
+			font_sans,
+			12,
+			12
+		)
+	else:
+		card_lvl4.add_theme_stylebox_override("panel", _make_stylebox(Color(0.04, 0.06, 0.10, 0.86), Color(0.18, 0.22, 0.30, 0.75), 1, 16))
+		lbl_l4_kicker.text = "🔒 CAPÍTULO IV"
+		lbl_l4_kicker.add_theme_color_override("font_color", Color(0.5, 0.56, 0.66, 0.9))
+		lbl_l4_status.text = "BLOQUEADO"
+		lbl_l4_status.add_theme_color_override("font_color", Color(0.5, 0.56, 0.66, 0.9))
+		lbl_l4_seal_icon.text = "🔒"
+		lbl_l4_seal_icon.add_theme_color_override("font_color", Color(0.5, 0.56, 0.66, 0.85))
+		lbl_l4_seal_text.text = "DESHIELO SELLADO"
+		lbl_l4_seal_text.add_theme_color_override("font_color", Color(0.5, 0.56, 0.66, 0.85))
+		lbl_l4_desc.text = "Derrota al Eco de la Duda y despierta el Santuario en el Nivel 03 para iniciar el escape final."
+		lbl_l4_stats.text = "Requisito:\nCompletar Nivel 03"
+		btn_play_lvl_04.disabled = true
+		btn_play_lvl_04.text = "🔒  BLOQUEADO"
+		_style_button(btn_play_lvl_04, Color(0.06, 0.08, 0.12, 0.8), Color(0.18, 0.22, 0.3, 0.7), Color(0.06, 0.08, 0.12, 0.8), Color(0.18, 0.22, 0.3, 0.7), Color(0.45, 0.5, 0.6, 0.9), Color(0.45, 0.5, 0.6, 0.9), font_sans, 12, 12)
+		btn_play_lvl_04.mouse_default_cursor_shape = Control.CURSOR_ARROW
 
 	# --- BONUS: CAT-A-PULT (Desbloqueado al descubrir la recreativa en Nivel 01) ---
 	if GAME_PROGRESS.arcade_found:

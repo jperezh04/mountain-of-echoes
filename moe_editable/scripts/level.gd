@@ -34,6 +34,8 @@ const FnafNightmareScene = preload("res://moe_editable/fnaf_nightmare_minigame.t
 
 var telemetry = TelemetryManagerScript.new()
 var shadow: EchoShadow = null
+var miniboss: Node2D = null
+var avalanche: Node2D = null
 
 var guardians: Array[Node] = []
 var items: Array[Node] = []
@@ -78,6 +80,11 @@ var director_panel: Panel = null
 var director_label: Label = null
 var director_bar_fill: ColorRect = null
 var frost_vignette: ColorRect = null
+var boss_panel: Panel = null
+var boss_label: Label = null
+var boss_hp_bar: ColorRect = null
+var avalanche_label: Label = null
+var escape_icicle_timer := 2.4
 
 
 func _ready() -> void:
@@ -142,6 +149,19 @@ func _ready() -> void:
 			if not node.lore_discovered.is_connected(_on_lore_cairn_discovered):
 				node.lore_discovered.connect(_on_lore_cairn_discovered)
 
+	# Detectar Miniboss (Nivel 3) y Muro de Avalancha (Nivel 4)
+	for node in find_children("*", "Node2D", true, false):
+		if node.has_signal("boss_defeated"):
+			miniboss = node
+			miniboss.target = player
+			miniboss.boss_awakened.connect(_on_boss_awakened)
+			miniboss.boss_taunted.connect(_on_boss_taunted)
+			miniboss.boss_damaged.connect(_on_boss_damaged)
+			miniboss.boss_defeated.connect(_on_boss_defeated)
+		elif node.has_method("reset_behind") and node.has_method("distance_to_player"):
+			avalanche = node
+			avalanche.target = player
+
 	# Conexiones con el jugador
 	player.hurt.connect(_on_hurt)
 	player.jumped.connect(_on_jump)
@@ -178,6 +198,11 @@ func _ready() -> void:
 		if remembered != "":
 			var lbl := String(TelemetryManagerScript.HABIT_LABELS.get(remembered, remembered))
 			_show_note("◈ La Cumbre recuerda tus mañas del Paso: %s" % lbl, 4.4)
+
+	if miniboss != null:
+		_build_boss_hud()
+	if avalanche != null:
+		_build_avalanche_hud()
 
 	_show_intro_banner()
 
@@ -446,6 +471,10 @@ func _set_world_active(active: bool) -> void:
 	for cp in crumble_platforms:
 		if is_instance_valid(cp):
 			cp.set_physics_process(active)
+	if is_instance_valid(miniboss):
+		miniboss.set_physics_process(active)
+	if is_instance_valid(avalanche):
+		avalanche.set_physics_process(active)
 
 
 func _toggle_pause() -> void:
@@ -495,6 +524,8 @@ func _process(delta: float) -> void:
 		telemetry.update(delta, elapsed, player)
 		if level_number == 3:
 			_update_summit_punishments(delta)
+		if avalanche != null:
+			_update_escape_hazards(delta)
 
 	if is_instance_valid(player):
 		$Backdrop/Background.camera_x = player.camera.get_screen_center_position().x
@@ -742,6 +773,16 @@ func _on_item_entered(body: Node2D, item: Area2D) -> void:
 		"exit":
 			if level_number == 1:
 				_trigger_entrance_collapse()
+			elif level_number == 3:
+				if miniboss != null and miniboss.hp > 0:
+					_show_note("◈ El Eco de la Duda bloquea el Altar · Véncelo para despertar el Santuario.", 3.6)
+				elif runes >= total_runes:
+					_trigger_summit_thaw_to_escape()
+				else:
+					var missing := maxi(1, total_runes - runes)
+					_show_note("El Santuario permanece sellado · Faltan %d runa(s) en la cumbre." % missing, 3.6)
+			elif level_number == 4:
+				_finish_escape_to_epilogue()
 			elif runes >= total_runes:
 				_finish()
 			else:
@@ -827,6 +868,12 @@ func _on_hurt() -> void:
 			cp.reset_platform()
 	if is_instance_valid(shadow):
 		shadow.reset_shadow()
+	if is_instance_valid(miniboss):
+		miniboss.reset_boss()
+		if boss_panel:
+			boss_panel.visible = false
+	if is_instance_valid(avalanche):
+		avalanche.reset_behind(player.spawn.x - 230.0)
 	_play(preload("res://moe_editable/audio/hurt.wav"))
 
 	if lives > 0:
@@ -1045,3 +1092,188 @@ func _finish() -> void:
 		ending_header, ending_story, int(elapsed) / 60, int(elapsed) % 60, runes, maxi(1, total_runes), GameProgressScript.vestige_count(), telemetry.current_profile
 	]
 	_play(preload("res://moe_editable/audio/power_up.wav"))
+
+
+# =============================================================================
+# MINIBOSS DEL NIVEL 03 (EL ECO DE LA DUDA) Y ESCAPE DEL NIVEL 04 (AVALANCHA)
+# =============================================================================
+func _build_boss_hud() -> void:
+	boss_panel = Panel.new()
+	boss_panel.name = "BossPanel"
+	boss_panel.visible = false
+	boss_panel.offset_left = 200.0
+	boss_panel.offset_top = 384.0
+	boss_panel.offset_right = 600.0
+	boss_panel.offset_bottom = 434.0
+	boss_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.03, 0.10, 0.90)
+	sb.border_color = Color(0.95, 0.34, 0.52, 0.88)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(8)
+	boss_panel.add_theme_stylebox_override("panel", sb)
+	$HUD.add_child(boss_panel)
+
+	boss_label = Label.new()
+	boss_label.offset_left = 12.0
+	boss_label.offset_top = 5.0
+	boss_label.offset_right = 388.0
+	boss_label.offset_bottom = 24.0
+	boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_label.add_theme_font_size_override("font_size", 11)
+	boss_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.72, 1.0))
+	boss_label.text = "◈ EL ECO DE LA DUDA (3/3) · Pisa o haz Dash cuando brille en dorado"
+	boss_panel.add_child(boss_label)
+
+	var bg := ColorRect.new()
+	bg.position = Vector2(18.0, 29.0)
+	bg.size = Vector2(364.0, 10.0)
+	bg.color = Color(0.16, 0.08, 0.18, 0.95)
+	boss_panel.add_child(bg)
+
+	boss_hp_bar = ColorRect.new()
+	boss_hp_bar.position = Vector2(18.0, 29.0)
+	boss_hp_bar.size = Vector2(364.0, 10.0)
+	boss_hp_bar.color = Color(0.96, 0.30, 0.48, 1.0)
+	boss_panel.add_child(boss_hp_bar)
+
+
+func _build_avalanche_hud() -> void:
+	avalanche_label = Label.new()
+	avalanche_label.name = "AvalancheHud"
+	avalanche_label.offset_left = 300.0
+	avalanche_label.offset_top = 15.0
+	avalanche_label.offset_right = 665.0
+	avalanche_label.offset_bottom = 39.0
+	avalanche_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	avalanche_label.add_theme_font_size_override("font_size", 13)
+	avalanche_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.42, 1.0))
+	avalanche_label.text = "⚠ AVALANCHA DETRÁS DE TI · ¡CORRE AL VALLE!"
+	$HUD.add_child(avalanche_label)
+
+
+func _on_boss_awakened(boss_name: String, taunt: String) -> void:
+	if boss_panel:
+		boss_panel.visible = true
+	if boss_label:
+		boss_label.text = "◈ %s (%d/%d) · Espera su brillo dorado y golpéalo" % [boss_name, miniboss.hp, miniboss.max_hp]
+	_play(preload("res://assets/audio/sounds/explosion.wav"))
+	if player.has_method("shake_camera"):
+		player.shake_camera(5.5, 0.35)
+	_show_note(taunt, 5.2)
+
+
+func _on_boss_taunted(taunt: String, hp_now: int, hp_max: int) -> void:
+	if boss_label:
+		boss_label.text = "◈ EL ECO DE LA DUDA (%d/%d)" % [hp_now, hp_max]
+	if boss_hp_bar:
+		boss_hp_bar.size.x = 364.0 * (float(hp_now) / float(maxi(1, hp_max)))
+	if taunt != "":
+		_show_note(taunt, 5.0)
+
+
+func _on_boss_damaged(hp_now: int, hp_max: int) -> void:
+	if boss_hp_bar:
+		boss_hp_bar.size.x = 364.0 * (float(hp_now) / float(maxi(1, hp_max)))
+	_play(preload("res://assets/audio/sounds/explosion.wav"))
+
+
+func _on_boss_defeated() -> void:
+	if boss_panel:
+		boss_panel.visible = false
+	_play(preload("res://moe_editable/audio/power_up.wav"))
+	if player.has_method("shake_camera"):
+		player.shake_camera(6.5, 0.45)
+	_show_note("★ Duda vencida: «...los niños en las ventanas aún esperan el canto.» ¡Toca el Santuario!", 5.2)
+
+
+func _update_escape_hazards(delta: float) -> void:
+	if not is_instance_valid(avalanche) or not is_instance_valid(player):
+		return
+	var dist_px: float = avalanche.distance_to_player()
+	if avalanche_label:
+		if not avalanche.active:
+			avalanche_label.text = "✦ ¡A SALVO EN LA LADERA DEL VALLE! Cruza al amanecer →"
+			avalanche_label.add_theme_color_override("font_color", Color(0.55, 0.98, 0.72, 1.0))
+		else:
+			var meters := int(roundf(dist_px / 16.0))
+			avalanche_label.text = "⚠ AVALANCHA A %d m · ¡NO TE DETENGAS!" % meters
+			avalanche_label.add_theme_color_override("font_color", Color(1.0, 0.36, 0.36, 1.0) if meters < 12 else Color(1.0, 0.84, 0.42, 1.0))
+
+	if avalanche.active:
+		escape_icicle_timer -= delta
+		if escape_icicle_timer <= 0.0 and player.global_position.x < avalanche.stop_x - 160.0:
+			escape_icicle_timer = 3.4
+			if has_node("Backdrop/Background") and $Backdrop/Background.has_method("trigger_lightning"):
+				$Backdrop/Background.trigger_lightning(0.26)
+			_spawn_predictive_icicle(player.global_position + Vector2(180.0, 0.0))
+
+
+func _compute_ending_id() -> int:
+	var has_abel_proof: bool = GameProgressScript.shield_found or ("shield_unlocked" in player and player.shield_unlocked) or (GameProgressScript.vestige_count() >= 6)
+	var expose_council: bool = ("decision_expose_council" in player and player.decision_expose_council)
+	var rancor_cnt: int = player.rancor_traps_triggered if "rancor_traps_triggered" in player else 0
+	if expose_council and has_abel_proof:
+		return 1
+	elif not expose_council and rancor_cnt >= 2:
+		return 3
+	return 2
+
+
+func _trigger_summit_thaw_to_escape() -> void:
+	if finished:
+		return
+	finished = true
+	player.locked = true
+	GameProgressScript.merge_habits(telemetry.export_habits())
+	GameProgressScript.complete_level(3, elapsed, runes)
+	GameProgressScript.record_ending(_compute_ending_id())
+
+	_set_world_active(false)
+	_play(preload("res://assets/audio/sounds/explosion.wav"))
+	if player.has_method("shake_camera"):
+		player.shake_camera(9.5, 1.5)
+	if has_node("Backdrop/Background") and $Backdrop/Background.has_method("trigger_lightning"):
+		$Backdrop/Background.trigger_lightning(0.65)
+	_show_note("★ ¡EL SANTUARIO DESPIERTA! ¡LA CUMBRE SE DESHIELA — ESCAPA DE LA MONTAÑA!", 4.2)
+
+	var curtain := ColorRect.new()
+	curtain.color = Color(0.92, 0.96, 1.0, 0.0)
+	curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$HUD.add_child(curtain)
+
+	var tw := create_tween()
+	tw.tween_interval(0.55)
+	tw.tween_property(curtain, "color:a", 1.0, 0.95)
+	tw.tween_callback(func() -> void:
+		if next_scene_path != "" and ResourceLoader.exists(next_scene_path):
+			get_tree().change_scene_to_file(next_scene_path)
+	)
+
+
+func _finish_escape_to_epilogue() -> void:
+	if finished:
+		return
+	finished = true
+	player.locked = true
+	var ending_id := _compute_ending_id()
+	GameProgressScript.complete_level(4, elapsed, runes)
+	GameProgressScript.record_ending(ending_id)
+
+	_set_world_active(false)
+	_play(preload("res://moe_editable/audio/power_up.wav"))
+	_show_note("✦ ¡ESCAPASTE DE LA MONTAÑA! Descendiendo al valle...", 3.0)
+
+	var curtain := ColorRect.new()
+	curtain.color = Color(1.0, 0.94, 0.78, 0.0) if ending_id == 1 else Color(0.03, 0.04, 0.09, 0.0)
+	curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$HUD.add_child(curtain)
+
+	var tw := create_tween()
+	tw.tween_property(curtain, "color:a", 1.0, 1.05)
+	tw.tween_callback(func() -> void:
+		if next_scene_path != "" and ResourceLoader.exists(next_scene_path):
+			get_tree().change_scene_to_file(next_scene_path)
+	)

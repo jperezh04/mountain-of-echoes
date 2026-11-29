@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://moe_editable/scripts/doubt_miniboss.gd" id="1_boss"]
+
+[node name="DoubtMiniboss" type="Node2D"]
+z_index = 6
+script = ExtResource("1_boss")
+max_hp = 3
+arena_left_x = 3660.0
+arena_right_x = 4180.0
+arena_floor_y = 176.0
+trigger_distance = 280.0
