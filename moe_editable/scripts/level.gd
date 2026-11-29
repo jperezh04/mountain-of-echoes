@@ -1,11 +1,15 @@
 extends Node2D
 ## Controlador principal de los niveles de plataforma (Nivel 01: Paso y Nivel 03: Cumbre).
-## La escena posee el terreno y los prefabs; este script coordina telemetría,
-## Sombra del Eco, zonas ambientales, narrativa, pausa y guardado en GameProgress.
+## Coordina:
+## - Sistema de 3 vidas + minijuego de muerte FNaF 8-bit (probabilidad 1/100 al perder las 3 vidas,
+##   con mini pausa de estática CRT, además de [F4] / códigos 1987 y ABEL).
+## - Director IA de Aprendizaje de Mañas: aprende en Nivel 01 y castiga activamente en Nivel 03
+##   (Escarcha Anti-Dash, Intercepción Aérea, Estalactitas Predictivas, Hipotermia y Coronas de Espinas).
 
 const TelemetryManagerScript = preload("res://moe_editable/scripts/telemetry.gd")
 const GameProgressScript = preload("res://moe_editable/scripts/game_progress.gd")
 const EchoShadowScene = preload("res://moe_editable/prefabs/shadow.tscn")
+const FnafNightmareScene = preload("res://moe_editable/fnaf_nightmare_minigame.tscn")
 
 @export var level_number := 1
 @export var level_title := "01 / EL PASO DE LOS GUARDIANES"
@@ -14,6 +18,8 @@ const EchoShadowScene = preload("res://moe_editable/prefabs/shadow.tscn")
 @export var fall_limit := 680.0
 @export var shadow_trigger_x := 2960.0
 @export var shadow_deactivate_x := 6120.0
+@export var starting_lives := 3
+@export_range(0.0, 1.0, 0.001) var fnaf_minigame_chance := 0.01 ## 1/100 al perder las 3 vidas
 
 @onready var player = $Player
 @onready var ground: TileMapLayer = $Ground
@@ -35,6 +41,7 @@ var crumble_platforms: Array[Node] = []
 var moving_platforms: Array[Node] = []
 var lore_cairns: Array[Node] = []
 
+var lives := 3
 var total_runes := 0
 var total_echoes := 0
 var runes := 0
@@ -43,21 +50,41 @@ var deaths := 0
 var elapsed := 0.0
 var note_time := 0.0
 var finished := false
+var game_over := false
+var in_fnaf_minigame := false
 var paused := false
 var debug_visible := false
 var muted := false
 var active_checkpoint: Node2D
 
+# Easter egg / debug para probar el minijuego de muerte en cualquier nivel
+var fnaf_forced_next_gameover := false
+var secret_code_buffer := ""
+
+# Estado del Director IA de Castigo de Mañas (Nivel 03)
+var active_punishment_id := "none"
+var active_punishment_label := "OBSERVANDO"
+var camper_frost := 0.0
+var icicle_cooldown := 3.5
+var base_dash_recharge := 0.8
+var active_icicles: Array[Node2D] = []
+
+# Elementos UI dinámicos
 var pause_overlay: Control = null
 var pause_btn_music: Button = null
 var intro_banner: Panel = null
 var env_pill: Label = null
+var director_panel: Panel = null
+var director_label: Label = null
+var director_bar_fill: ColorRect = null
+var frost_vignette: ColorRect = null
 
 
 func _ready() -> void:
 	GameProgressScript.load_game()
 	muted = GameProgressScript.music_muted
 	_apply_saved_audio()
+	lives = maxi(1, starting_lives)
 
 	$HUD.show()
 	$Backdrop.show()
@@ -82,8 +109,8 @@ func _ready() -> void:
 
 	_register_input()
 	player.fall_limit = fall_limit
+	base_dash_recharge = player.dash_recharge
 
-	# Ajustar límites de cámara al tamaño real del terreno para evitar recortes
 	_fit_camera_limits()
 
 	# Detectar guardianes en la escena
@@ -92,15 +119,15 @@ func _ready() -> void:
 			guardians.append(node)
 			node.target = player
 
-	# Detectar plataformas frágiles y móviles
+	# Detectar plataformas frágiles y móviles (AnimatableBody2D hereda de StaticBody2D)
 	for node in find_children("*", "StaticBody2D", true, false):
-		if node.has_method("reset_platform"):
+		if node is AnimatableBody2D:
+			if node.has_method("reset_platform"):
+				moving_platforms.append(node)
+		elif "shake_speed_multiplier" in node:
 			crumble_platforms.append(node)
-	for node in find_children("*", "AnimatableBody2D", true, false):
-		if node.has_method("reset_platform"):
-			moving_platforms.append(node)
 
-	# Detectar items (runas, ecos, checkpoints, salida) e hitos narrativos
+	# Detectar items e hitos narrativos
 	for node in find_children("*", "Area2D", true, false):
 		if node.has_method("activate"):
 			items.append(node)
@@ -123,13 +150,14 @@ func _ready() -> void:
 	if player.has_signal("shield_broken"):
 		player.shield_broken.connect(_on_shield_broken)
 
-	# Conexión con telemetría adaptativa
+	# Conexiones con telemetría y Director IA de Mañas
 	telemetry.adaptation_triggered.connect(_on_adaptation_triggered)
+	telemetry.habit_punishment_changed.connect(_on_habit_punishment_changed)
 
 	# Instanciar Sombra del Eco [ENM-02]
 	_setup_shadow()
 
-	# Compatibilidad si alguien lanza el antiguo snow_level.tscn con start_checkpoint_index
+	# Compatibilidad si alguien lanza snow_level.tscn heredado
 	if scene_file_path.ends_with("snow_level.tscn") and "start_checkpoint_index" in player:
 		if player.start_checkpoint_index == 2:
 			level_number = 3
@@ -141,9 +169,20 @@ func _ready() -> void:
 
 	_build_pause_menu()
 	_build_env_indicator()
+
+	# En Nivel 03 activamos el HUD del Director IA y cargamos las mañas aprendidas en capítulos previos
+	if level_number == 3:
+		_build_director_hud()
+		telemetry.load_prior_habits(GameProgressScript.habit_profile, 0.78)
+		var remembered := GameProgressScript.dominant_habit()
+		if remembered != "":
+			var lbl := String(TelemetryManagerScript.HABIT_LABELS.get(remembered, remembered))
+			_show_note("◈ La Cumbre recuerda tus mañas del Paso: %s" % lbl, 4.4)
+
 	_show_intro_banner()
 
-	notice.text = ""
+	if note_time <= 0.0:
+		notice.text = ""
 	win_panel.hide()
 
 	if DisplayServer.get_name() != "headless":
@@ -194,6 +233,55 @@ func _build_env_indicator() -> void:
 	env_pill.add_theme_color_override("font_color", Color(0.62, 0.94, 1.0, 0.95))
 	env_pill.text = ""
 	$HUD.add_child(env_pill)
+
+
+func _build_director_hud() -> void:
+	# Viñeta de congelación si el jugador se queda quieto (castigo camper)
+	frost_vignette = ColorRect.new()
+	frost_vignette.name = "FrostVignette"
+	frost_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frost_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frost_vignette.color = Color(0.45, 0.85, 1.0, 0.0)
+	$HUD.add_child(frost_vignette)
+	$HUD.move_child(frost_vignette, 0)
+
+	# Panel discreto arriba al centro-derecha mostrando la maña que observa/castiga la Cumbre
+	director_panel = Panel.new()
+	director_panel.name = "DirectorPanel"
+	director_panel.offset_left = 340.0
+	director_panel.offset_top = 12.0
+	director_panel.offset_right = 666.0
+	director_panel.offset_bottom = 42.0
+	director_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.08, 0.15, 0.86)
+	sb.border_color = Color(0.45, 0.78, 0.95, 0.65)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(8)
+	director_panel.add_theme_stylebox_override("panel", sb)
+	$HUD.add_child(director_panel)
+
+	director_label = Label.new()
+	director_label.offset_left = 10.0
+	director_label.offset_top = 4.0
+	director_label.offset_right = 316.0
+	director_label.offset_bottom = 20.0
+	director_label.add_theme_font_size_override("font_size", 10)
+	director_label.add_theme_color_override("font_color", Color(0.75, 0.92, 1.0, 0.96))
+	director_label.text = "◈ LA CUMBRE OBSERVA TU ESTILO..."
+	director_panel.add_child(director_label)
+
+	var bar_bg := ColorRect.new()
+	bar_bg.position = Vector2(10.0, 22.0)
+	bar_bg.size = Vector2(306.0, 4.0)
+	bar_bg.color = Color(0.12, 0.18, 0.28, 0.9)
+	director_panel.add_child(bar_bg)
+
+	director_bar_fill = ColorRect.new()
+	director_bar_fill.position = Vector2(10.0, 22.0)
+	director_bar_fill.size = Vector2(0.0, 4.0)
+	director_bar_fill.color = Color(0.42, 0.92, 1.0, 0.95)
+	director_panel.add_child(director_bar_fill)
 
 
 func _show_intro_banner() -> void:
@@ -344,22 +432,27 @@ func _toggle_music() -> void:
 	_refresh_pause_music_label()
 
 
-func _toggle_pause() -> void:
-	if finished or has_node("CatcadeOverlay"):
-		return
-	paused = not paused
-	player.locked = paused
+func _set_world_active(active: bool) -> void:
+	if is_instance_valid(player):
+		player.locked = not active
 	for guardian in guardians:
 		if is_instance_valid(guardian):
-			guardian.set_physics_process(not paused)
+			guardian.set_physics_process(active)
 	if is_instance_valid(shadow):
-		shadow.set_physics_process(not paused)
+		shadow.set_physics_process(active)
 	for mp in moving_platforms:
 		if is_instance_valid(mp):
-			mp.set_physics_process(not paused)
+			mp.set_physics_process(active)
 	for cp in crumble_platforms:
 		if is_instance_valid(cp):
-			cp.set_physics_process(not paused)
+			cp.set_physics_process(active)
+
+
+func _toggle_pause() -> void:
+	if finished or game_over or in_fnaf_minigame or has_node("CatcadeOverlay"):
+		return
+	paused = not paused
+	_set_world_active(not paused)
 	if pause_overlay:
 		pause_overlay.visible = paused
 	_refresh_pause_music_label()
@@ -375,6 +468,8 @@ func _register_input() -> void:
 	var bindings := {
 		"moee_left": [KEY_A, KEY_LEFT],
 		"moee_right": [KEY_D, KEY_RIGHT],
+		"moee_up": [KEY_W, KEY_UP],
+		"moee_down": [KEY_S, KEY_DOWN],
 		"moee_jump": [KEY_SPACE, KEY_W, KEY_UP],
 		"moee_dash": [KEY_SHIFT],
 		"moee_restart": [KEY_R],
@@ -392,12 +487,14 @@ func _register_input() -> void:
 
 
 func _process(delta: float) -> void:
-	if not paused and not finished:
+	if not paused and not finished and not game_over and not in_fnaf_minigame:
 		elapsed += delta
 		note_time = maxf(0.0, note_time - delta)
 		if note_time <= 0.0:
 			notice.text = ""
 		telemetry.update(delta, elapsed, player)
+		if level_number == 3:
+			_update_summit_punishments(delta)
 
 	if is_instance_valid(player):
 		$Backdrop/Background.camera_x = player.camera.get_screen_center_position().x
@@ -422,7 +519,7 @@ func _on_stomp() -> void:
 
 
 func _on_adaptation_triggered(state_name: String, _message: String, target_gravity_scale: float) -> void:
-	if is_instance_valid(player):
+	if is_instance_valid(player) and active_punishment_id != "jump_spam":
 		player.target_gravity_scale = target_gravity_scale
 	if has_node("Backdrop/Background"):
 		var bg = $Backdrop/Background
@@ -434,8 +531,160 @@ func _on_adaptation_triggered(state_name: String, _message: String, target_gravi
 			bg.wind_factor = 1.0
 
 
+# =============================================================================
+# DIRECTOR IA DEL NIVEL 03: CASTIGOS ACTIVOS SEGÚN MAÑAS APRENDIDAS
+# =============================================================================
+func _on_habit_punishment_changed(habit_id: String, habit_label: String, _severity: float, whisper: String) -> void:
+	if level_number != 3:
+		return
+	active_punishment_id = habit_id
+	active_punishment_label = habit_label
+	_apply_habit_countermeasures(habit_id)
+	if whisper != "":
+		_show_note(whisper, 4.4)
+
+
+func _apply_habit_countermeasures(habit_id: String) -> void:
+	# 1. Restablecer valores base antes de aplicar el castigo dominante
+	if is_instance_valid(player):
+		player.dash_recharge = base_dash_recharge
+		player.target_gravity_scale = 1.0
+	for g in guardians:
+		if is_instance_valid(g):
+			g.spiked_crown = false
+			g.predictive_pursuit = false
+			g.anti_dash_counter = false
+			g.sense_multiplier = 1.0
+	for cp in crumble_platforms:
+		if is_instance_valid(cp):
+			cp.shake_speed_multiplier = 1.0
+	if is_instance_valid(shadow):
+		shadow.delay = 2.2
+
+	# 2. Activar la contramedida correspondiente a la maña aprendida
+	match habit_id:
+		"dash_spam":
+			if is_instance_valid(player):
+				player.dash_recharge = 1.75
+			for g in guardians:
+				if is_instance_valid(g):
+					g.anti_dash_counter = true
+		"jump_spam":
+			if is_instance_valid(player):
+				player.target_gravity_scale = 1.24
+			for g in guardians:
+				if is_instance_valid(g):
+					g.predictive_pursuit = true
+		"speed_rush":
+			for cp in crumble_platforms:
+				if is_instance_valid(cp):
+					cp.shake_speed_multiplier = 0.48
+			if is_instance_valid(shadow):
+				shadow.delay = 1.35
+		"camper":
+			for g in guardians:
+				if is_instance_valid(g):
+					g.sense_multiplier = 1.48
+		"stomp_spam":
+			for g in guardians:
+				if is_instance_valid(g):
+					g.spiked_crown = true
+
+
+func _update_summit_punishments(delta: float) -> void:
+	# 1. Castigo CAMPER: congelación progresiva si el jugador se queda quieto mucho rato
+	if active_punishment_id == "camper" and telemetry.idle_streak > 1.4:
+		camper_frost = minf(1.0, camper_frost + delta * 0.24)
+		if camper_frost >= 1.0:
+			camper_frost = 0.0
+			_show_note("❄ ¡El hielo de la Cumbre te alcanzó por permanecer quieto!", 3.2)
+			player.take_hit(false)
+	else:
+		camper_frost = maxf(0.0, camper_frost - delta * 0.65)
+
+	if frost_vignette:
+		frost_vignette.color = Color(0.45, 0.85, 1.0, camper_frost * 0.34)
+
+	# 2. Castigo SPEED_RUSH: estalactita predictiva telegrafiada delante de tu carrera
+	if active_punishment_id == "speed_rush":
+		icicle_cooldown -= delta
+		if icicle_cooldown <= 0.0 and telemetry.current_speed > 185.0 and is_instance_valid(player):
+			icicle_cooldown = 4.2
+			_spawn_predictive_icicle(player.global_position + Vector2(player.facing * 124.0, 0.0))
+	else:
+		icicle_cooldown = minf(icicle_cooldown, 2.0)
+
+	# 3. Actualizar HUD del Director IA
+	if director_label and director_bar_fill and director_panel:
+		var best_val := 0.0
+		var best_id := "none"
+		for k in telemetry.habit_scores.keys():
+			var v := float(telemetry.habit_scores[k])
+			if v > best_val:
+				best_val = v
+				best_id = String(k)
+
+		if active_punishment_id != "none":
+			var counter_names := {
+				"dash_spam": "ESCARCHA ANTI-DASH",
+				"jump_spam": "VIENTO & INTERCEPCIÓN",
+				"speed_rush": "HIELO FRÁGIL & ESTALACTITAS",
+				"camper": "FRÍO DEL QUIETO",
+				"stomp_spam": "CORONAS DE ESPINAS",
+			}
+			director_label.text = "◈ CASTIGO: %s" % String(counter_names.get(active_punishment_id, active_punishment_label))
+			director_label.add_theme_color_override("font_color", Color(1.0, 0.52, 0.45, 1.0))
+			director_bar_fill.color = Color(1.0, 0.38, 0.42, 0.96)
+			director_bar_fill.size.x = clampf(telemetry.active_severity, 0.0, 1.0) * 306.0
+		else:
+			var watch_lbl := String(TelemetryManagerScript.HABIT_LABELS.get(best_id, "ESTILO EQUILIBRADO"))
+			director_label.text = "◈ OBSERVANDO: %s (%.0f%%)" % [watch_lbl, best_val * 100.0]
+			director_label.add_theme_color_override("font_color", Color(0.72, 0.92, 1.0, 0.95))
+			director_bar_fill.color = Color(0.42, 0.92, 1.0, 0.92)
+			director_bar_fill.size.x = clampf(best_val / 0.50, 0.0, 1.0) * 306.0
+
+
+func _spawn_predictive_icicle(target_ground_pos: Vector2) -> void:
+	var icicle := Node2D.new()
+	icicle.name = "PredictiveIcicle"
+	icicle.global_position = Vector2(target_ground_pos.x, target_ground_pos.y - 148.0)
+	icicle.z_index = 7
+	add_child(icicle)
+	active_icicles.append(icicle)
+
+	# Línea de advertencia telegrafiada
+	var warn := Polygon2D.new()
+	warn.polygon = PackedVector2Array([Vector2(-2, 0), Vector2(2, 0), Vector2(2, 152), Vector2(-2, 152)])
+	warn.color = Color(1.0, 0.36, 0.44, 0.48)
+	icicle.add_child(warn)
+
+	# Estalactita cristalina
+	var spike := Polygon2D.new()
+	spike.polygon = PackedVector2Array([Vector2(-9, -20), Vector2(9, -20), Vector2(0, 12)])
+	spike.color = Color(0.66, 0.94, 1.0, 0.96)
+	icicle.add_child(spike)
+
+	var tw := create_tween()
+	tw.tween_property(warn, "color:a", 0.85, 0.35)
+	tw.tween_property(warn, "color:a", 0.25, 0.38)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(warn):
+			warn.visible = false
+	)
+	tw.tween_property(icicle, "global_position:y", target_ground_pos.y - 6.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(player) and not finished and not game_over and not paused:
+			var dist: float = (player.global_position as Vector2).distance_to(Vector2(icicle.global_position.x, target_ground_pos.y))
+			if dist < 24.0:
+				player.take_hit(false)
+		active_icicles.erase(icicle)
+		if is_instance_valid(icicle):
+			icicle.queue_free()
+	)
+
+
 func _on_lore_cairn_discovered(cairn: Node) -> void:
-	if finished:
+	if finished or game_over:
 		return
 	var vid: String = cairn.vestige_id if "vestige_id" in cairn else ""
 	var cap: String = cairn.caption if "caption" in cairn else ""
@@ -448,7 +697,7 @@ func _on_lore_cairn_discovered(cairn: Node) -> void:
 
 
 func _on_item_entered(body: Node2D, item: Area2D) -> void:
-	if body != player or finished or item.activated:
+	if body != player or finished or game_over or item.activated:
 		return
 	match item.kind:
 		"rune":
@@ -482,10 +731,14 @@ func _on_item_entered(body: Node2D, item: Area2D) -> void:
 			item.activate()
 			active_checkpoint = item
 			player.spawn = item.global_position
+			var healed := false
+			if lives < starting_lives:
+				lives = mini(starting_lives, lives + 1)
+				healed = true
 			if player.has_method("recharge_shield"):
 				player.recharge_shield()
 			_play(preload("res://moe_editable/audio/power_up.wav"))
-			_show_note("Refugio activado · La montaña guarda tu avance.", 3.0)
+			_show_note("Refugio activado · +1 vida restaurada (♥ %d/%d)" % [lives, starting_lives] if healed else "Refugio activado · La montaña guarda tu avance.", 3.0)
 		"exit":
 			if level_number == 1:
 				_trigger_entrance_collapse()
@@ -506,6 +759,8 @@ func _trigger_entrance_collapse() -> void:
 		return
 	finished = true
 	player.locked = true
+	# Guardar tanto la finalización del Nivel 01 como las mañas aprendidas para el Nivel 03
+	GameProgressScript.merge_habits(telemetry.export_habits())
 	GameProgressScript.complete_level(1, elapsed, runes)
 
 	for guardian in guardians:
@@ -553,9 +808,17 @@ func _trigger_entrance_collapse() -> void:
 	)
 
 
+# =============================================================================
+# SISTEMA DE 3 VIDAS Y DISPARO 1/100 DEL MINIJUEGO FNAF AL PERDERLAS
+# =============================================================================
 func _on_hurt() -> void:
+	if finished or game_over or in_fnaf_minigame:
+		return
 	deaths += 1
+	lives = maxi(0, lives - 1)
+	camper_frost = 0.0
 	telemetry.record_death(elapsed)
+
 	for guardian in guardians:
 		if is_instance_valid(guardian):
 			guardian.reset_guardian()
@@ -565,7 +828,80 @@ func _on_hurt() -> void:
 	if is_instance_valid(shadow):
 		shadow.reset_shadow()
 	_play(preload("res://moe_editable/audio/hurt.wav"))
-	_show_note("De vuelta al refugio · Los ecos perduran.", 2.6)
+
+	if lives > 0:
+		_show_note("De vuelta al refugio · Te quedan %d/%d vidas (♥)" % [lives, starting_lives], 2.8)
+		return
+
+	# ¡Perdió las 3 vidas! Chance de 1/100 (o forzado por Easter Egg / F4) de abrir la Pesadilla 8-bit
+	var trigger_fnaf := fnaf_forced_next_gameover or (randf() < fnaf_minigame_chance)
+	fnaf_forced_next_gameover = false
+
+	if trigger_fnaf and FnafNightmareScene:
+		_launch_fnaf_death_minigame()
+	else:
+		_enter_game_over()
+
+
+func _launch_fnaf_death_minigame() -> void:
+	in_fnaf_minigame = true
+	_set_world_active(false)
+	$HUD.visible = false
+	if music:
+		music.stream_paused = true
+
+	var prev_scale := get_window().content_scale_size
+	get_window().content_scale_size = Vector2i(640, 360)
+
+	var fnaf_layer := CanvasLayer.new()
+	fnaf_layer.name = "FnafNightmareOverlay"
+	fnaf_layer.layer = 40
+	add_child(fnaf_layer)
+
+	var minigame := FnafNightmareScene.instantiate() as FnafNightmareMinigame
+	minigame.is_standalone = false
+	fnaf_layer.add_child(minigame)
+
+	minigame.nightmare_finished.connect(func(survived: bool) -> void:
+		if is_instance_valid(fnaf_layer):
+			fnaf_layer.queue_free()
+		get_window().content_scale_size = prev_scale
+		$HUD.visible = true
+		if music:
+			music.stream_paused = false
+		in_fnaf_minigame = false
+		if not is_inside_tree():
+			return
+		if survived:
+			lives = 1
+			_set_world_active(true)
+			player.invulnerable = 1.6
+			_show_note("✦ Venciste la Pesadilla de los Murmullos · El eco de Abel te devolvió 1 vida (♥ 1/%d)" % starting_lives, 4.4)
+		else:
+			_enter_game_over()
+	)
+
+
+func _enter_game_over() -> void:
+	game_over = true
+	_set_world_active(false)
+	win_panel.offset_left = 130.0
+	win_panel.offset_top = 128.0
+	win_panel.offset_right = 670.0
+	win_panel.offset_bottom = 326.0
+	win_label.offset_left = 20.0
+	win_label.offset_top = 24.0
+	win_label.offset_right = 520.0
+	win_label.offset_bottom = 178.0
+	win_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	win_label.add_theme_font_size_override("font_size", 14)
+	win_panel.show()
+	win_label.text = (
+		"HAS PERDIDO TUS 3 VIDAS\n\n"
+		+ "La tormenta apagó tu aliento en %s.\n"
+		+ "Runas reunidas: %d/%d   ·   Ecos: %d\n\n"
+		+ "[R] Reintentar Nivel   ·   [Q] Volver al Menú Principal"
+	) % [level_title, runes, maxi(1, total_runes), echoes]
 
 
 func _play(stream: AudioStream) -> void:
@@ -580,10 +916,13 @@ func _show_note(text: String, duration: float) -> void:
 
 
 func _update_hud() -> void:
-	var shield_tag := "   🛡" if ("shield_active" in player and player.shield_active) else ""
-	stats.text = "◆ Runas %d/%d   ✦ Ecos %d%s" % [runes, maxi(1, total_runes), echoes, shield_tag]
+	var hearts := ""
+	for i in range(starting_lives):
+		hearts += "♥" if i < lives else "♡"
+	var shield_tag := "  🛡" if ("shield_active" in player and player.shield_active) else ""
+	stats.text = "%s   ◆ %d/%d   ✦ %d%s" % [hearts, runes, maxi(1, total_runes), echoes, shield_tag]
 	if has_node("HUD/TopPanel"):
-		$HUD/TopPanel.offset_right = 258.0 if shield_tag != "" else 224.0
+		$HUD/TopPanel.offset_right = 264.0 if shield_tag != "" else 234.0
 	if env_pill and is_instance_valid(player):
 		var tags: Array[String] = []
 		if "slip_scale" in player and player.slip_scale < 0.8:
@@ -595,7 +934,7 @@ func _update_hud() -> void:
 		env_pill.text = "  ·  ".join(tags)
 	if debug_visible:
 		$HUD/Debug.text = telemetry.get_debug_text() + "\n" + \
-			"IA Guardianes: WANDER (explora) · SEEK (persigue) · STUNNED (aturdido)"
+			"IA Guardianes: WANDER · SEEK/PURSUIT · STUNNED  |  FNaF 1/100 al perder 3 vidas ([F4] forzar)"
 
 
 func _return_to_main_menu() -> void:
@@ -605,7 +944,7 @@ func _return_to_main_menu() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if has_node("CatcadeOverlay"):
+	if has_node("CatcadeOverlay") or in_fnaf_minigame:
 		return
 	if event.is_action_pressed("moee_debug"):
 		debug_visible = not debug_visible
@@ -616,22 +955,38 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("moee_mute"):
 		_toggle_music()
 	if event.is_action_pressed("moee_restart"):
-		if finished:
+		if finished or game_over:
 			_restart_level()
 		elif not paused:
 			player.take_hit(true)
-	if event.is_action_pressed("moee_pause") and not finished:
+	if event.is_action_pressed("moee_pause") and not finished and not game_over:
 		_toggle_pause()
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k: int = event.keycode if event.keycode != 0 else event.physical_keycode
-		if k == KEY_Q and (paused or finished):
+		if k == KEY_Q and (paused or finished or game_over):
 			get_viewport().set_input_as_handled()
 			_return_to_main_menu()
+		elif k == KEY_F4 and not finished and not game_over:
+			fnaf_forced_next_gameover = true
+			_show_note("◈ Frecuencia sintonizada · El minijuego 8-bit saltará al perder tus 3 vidas.", 3.6)
+		elif not finished and not game_over and not paused:
+			var ch := ""
+			if k >= KEY_0 and k <= KEY_9:
+				ch = char(k)
+			elif k >= KEY_A and k <= KEY_Z:
+				ch = char(k)
+			if ch != "":
+				secret_code_buffer = (secret_code_buffer + ch).right(6)
+				if secret_code_buffer.ends_with("1987") or secret_code_buffer.ends_with("ABEL"):
+					secret_code_buffer = ""
+					fnaf_forced_next_gameover = true
+					_show_note("◈ ...alguien susurra en la estática... (minijuego garantizado al caer)", 3.8)
 
 
 func _finish() -> void:
 	finished = true
 	player.locked = true
+	GameProgressScript.merge_habits(telemetry.export_habits())
 	GameProgressScript.complete_level(level_number, elapsed, runes)
 
 	for guardian in guardians:
@@ -686,7 +1041,7 @@ func _finish() -> void:
 	win_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	win_label.add_theme_font_size_override("font_size", 13)
 	win_panel.show()
-	win_label.text = "%s\n\n%s\n\nTiempo %02d:%02d  ·  Runas %d/%d  ·  Vestigios %d  ·  Reintentos %d  ·  Estilo: %s\n[R] Volver a ascender   ·   [Q] Menú Principal" % [
-		ending_header, ending_story, int(elapsed) / 60, int(elapsed) % 60, runes, maxi(1, total_runes), GameProgressScript.vestige_count(), deaths, telemetry.current_profile
+	win_label.text = "%s\n\n%s\n\nTiempo %02d:%02d  ·  Runas %d/%d  ·  Vestigios %d  ·  Estilo: %s\n[R] Volver a ascender   ·   [Q] Menú Principal" % [
+		ending_header, ending_story, int(elapsed) / 60, int(elapsed) % 60, runes, maxi(1, total_runes), GameProgressScript.vestige_count(), telemetry.current_profile
 	]
 	_play(preload("res://moe_editable/audio/power_up.wav"))

@@ -43,6 +43,13 @@ static var skin_equipped: bool = false
 static var shield_found: bool = false       # Amuleto de Abel recuperado en el Abismo
 static var ending_id: int = 0               # 0 = ninguno, 1 = verdadero, 2 = político, 3 = sombrío
 static var intro_seen: Dictionary = {}      # nivel (int) -> true (solo durante la sesión)
+static var habit_profile: Dictionary = {    # Mañas aprendidas del jugador (0.0 .. 1.0)
+	"dash_spam": 0.0,
+	"jump_spam": 0.0,
+	"speed_rush": 0.0,
+	"camper": 0.0,
+	"stomp_spam": 0.0,
+}
 
 # Ajustes de usuario persistentes
 static var master_volume: float = 85.0
@@ -90,6 +97,7 @@ static func save_game() -> void:
 		"skin_equipped": skin_equipped,
 		"shield_found": shield_found,
 		"ending_id": ending_id,
+		"habit_profile": habit_profile,
 		"master_volume": master_volume,
 		"music_muted": music_muted,
 		"fullscreen": fullscreen,
@@ -207,6 +215,26 @@ static func record_ending(id: int) -> void:
 	save_game()
 
 
+static func merge_habits(learned: Dictionary) -> void:
+	for k in habit_profile.keys():
+		if learned.has(k):
+			var prev := float(habit_profile[k])
+			var incoming := clampf(float(learned[k]), 0.0, 1.0)
+			habit_profile[k] = clampf(maxf(prev * 0.65 + incoming * 0.55, incoming), 0.0, 1.0)
+	save_game()
+
+
+static func dominant_habit() -> String:
+	var best_k := ""
+	var best_v := 0.25
+	for k in habit_profile.keys():
+		var v := float(habit_profile[k])
+		if v > best_v:
+			best_v = v
+			best_k = String(k)
+	return best_k
+
+
 static func format_time(seconds: float) -> String:
 	if seconds <= 0.0:
 		return "--:--"
@@ -229,6 +257,13 @@ static func _reset_state() -> void:
 	shield_found = false
 	ending_id = 0
 	intro_seen = {}
+	habit_profile = {
+		"dash_spam": 0.0,
+		"jump_spam": 0.0,
+		"speed_rush": 0.0,
+		"camper": 0.0,
+		"stomp_spam": 0.0,
+	}
 	master_volume = 85.0
 	music_muted = false
 	fullscreen = false
@@ -259,6 +294,10 @@ static func _apply_dictionary(d: Dictionary) -> void:
 	skin_equipped = bool(d.get("skin_equipped", false)) and skin_unlocked
 	shield_found = bool(d.get("shield_found", false))
 	ending_id = int(d.get("ending_id", 0))
+	var hp = d.get("habit_profile", {})
+	if hp is Dictionary:
+		for k in habit_profile.keys():
+			habit_profile[k] = clampf(float(hp.get(k, 0.0)), 0.0, 1.0)
 	master_volume = clampf(float(d.get("master_volume", 85.0)), 0.0, 100.0)
 	music_muted = bool(d.get("music_muted", false))
 	fullscreen = bool(d.get("fullscreen", false))

@@ -26,6 +26,7 @@ const SPELLED_WORDS_EN := [
 @export var harp_pulse_cooldown: float = 2.6
 @export var harp_pulse_radius: float = 135.0
 @export var letter_spell_interval: float = 1.45 ## Deletreo lento y pesado: 1 sola palabra por minijuego
+@export var intro_static_duration: float = 0.78 ## Mini pausa con estática televisiva CRT antes de empezar
 
 @onready var player_node: CharacterBody2D = $NightmarePlayer
 @onready var boids_container: Node2D = $MurmurSwarm
@@ -55,6 +56,7 @@ var debug_boids_visible: bool = false
 var end_outcome_timer: float = 0.0
 var outcome_survived: bool = false
 var outcome_resolved: bool = false
+var intro_static_timer: float = 0.0
 
 # Nodos UI estilo Atari CRT 8-bit
 var hud_layer: CanvasLayer = null
@@ -65,6 +67,7 @@ var lbl_debug_boids: Label = null
 
 var sfx_abel_chord_stream: AudioStreamWAV = null
 var sfx_jumpscare_chord_stream: AudioStreamWAV = null
+var sfx_crt_static_stream: AudioStreamWAV = null
 
 
 func _ready() -> void:
@@ -79,15 +82,32 @@ func _ready() -> void:
 	current_letter_idx = 0
 	spelling_completed = false
 	spell_timer = 0.65
+	intro_static_timer = intro_static_duration
 
 	_setup_audio()
 	_setup_boids_swarm()
 	_setup_fnaf_crt_hud()
 
+	# Congelar Boids y ocultar avisos mientras corre la mini pausa de estática CRT
+	if intro_static_timer > 0.0:
+		for b in boids:
+			if is_instance_valid(b):
+				b.set_physics_process(false)
+		if lbl_sub_hint:
+			lbl_sub_hint.visible = false
+		if drone_player and drone_player.playing:
+			drone_player.stop()
+		if sfx_player and sfx_crt_static_stream and DisplayServer.get_name() != "headless":
+			sfx_player.stream = sfx_crt_static_stream
+			sfx_player.pitch_scale = 1.0
+			sfx_player.volume_db = -6.0
+			sfx_player.play()
+
 
 func _setup_audio() -> void:
 	sfx_abel_chord_stream = AbyssVoiceSynth.make_brother_blip(293.66)
 	sfx_jumpscare_chord_stream = AbyssVoiceSynth.make_rancor_chord()
+	sfx_crt_static_stream = AbyssVoiceSynth.make_crt_static_burst(maxf(0.25, intro_static_duration))
 
 	# Pre-cachear los fonemas robóticos 8-bit de las letras en inglés usadas
 	for word in SPELLED_WORDS_EN:
@@ -184,6 +204,20 @@ func _physics_process(delta: float) -> void:
 	if crt_canvas:
 		crt_canvas.queue_redraw()
 	queue_redraw()
+
+	# Mini pausa con estática CRT estilo FNaF antes de revelar el minijuego 8-bit
+	if intro_static_timer > 0.0:
+		intro_static_timer = maxf(0.0, intro_static_timer - delta)
+		if intro_static_timer <= 0.0:
+			for b in boids:
+				if is_instance_valid(b):
+					b.set_physics_process(true)
+			if lbl_sub_hint:
+				lbl_sub_hint.visible = true
+			if drone_player and DisplayServer.get_name() != "headless" and not drone_player.playing:
+				drone_player.play()
+			static_glitch_alpha = 0.45
+		return
 
 	if outcome_resolved:
 		end_outcome_timer -= delta
@@ -291,7 +325,7 @@ func _evaluate_boids_light_and_contact() -> void:
 
 
 func trigger_abel_harp_pulse() -> void:
-	if outcome_resolved or pulse_cd_timer > 0.0 or not is_instance_valid(player_node):
+	if intro_static_timer > 0.0 or outcome_resolved or pulse_cd_timer > 0.0 or not is_instance_valid(player_node):
 		return
 	pulse_cd_timer = harp_pulse_cooldown
 	pulse_ring_timer = 0.45
@@ -447,6 +481,26 @@ func _draw_8bit_player(pos: Vector2) -> void:
 func _draw_crt_overlay() -> void:
 	if not crt_canvas:
 		return
+	# Mini pausa de estática CRT a pantalla completa (estilo transición FNaF 2)
+	if intro_static_timer > 0.0:
+		var tick := int(Time.get_ticks_msec() / 28)
+		crt_canvas.draw_rect(Rect2(0, 0, 640, 360), Color(0.05, 0.05, 0.07, 1.0), true)
+		var seed_v := (tick * 1103515245 + 12345) & 0x7fffffff
+		for row in range(0, 360, 6):
+			for col in range(0, 640, 16):
+				seed_v = (seed_v * 1103515245 + 12345) & 0x7fffffff
+				var v := float(seed_v % 100) / 100.0
+				if v > 0.36:
+					var gray := lerpf(0.14, 0.88, v)
+					crt_canvas.draw_rect(Rect2(col, row, 16.0, 5.0), Color(gray, gray, gray * 1.04, 0.88), true)
+		# Bandas de desfase horizontal CRT
+		var band_y := fposmod(float(tick * 29), 360.0)
+		crt_canvas.draw_rect(Rect2(0, band_y, 640, 22.0), Color(0.95, 0.96, 1.0, 0.42), true)
+		crt_canvas.draw_rect(Rect2(0, fposmod(band_y + 150.0, 360.0), 640, 9.0), Color(0.0, 0.0, 0.0, 0.65), true)
+		for y in range(0, 360, 3):
+			crt_canvas.draw_rect(Rect2(0, y, 640, 1.0), Color(0.0, 0.0, 0.0, 0.48), true)
+		return
+
 	# Scanlines gruesas 8-bit cada 3 píxeles estilo televisor CRT de FNaF 2
 	for y in range(0, 360, 3):
 		crt_canvas.draw_rect(Rect2(0, y, 640, 1.0), Color(0.0, 0.0, 0.0, 0.34), true)

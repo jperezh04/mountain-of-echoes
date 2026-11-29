@@ -19,6 +19,7 @@ var state := State.SOLID
 var timer := 0.0
 var shake_offset := Vector2.ZERO
 var _shards: Array[Dictionary] = []
+var shake_speed_multiplier := 1.0  # Castigo speed_rush en Nivel 3: tiembla y cae más rápido
 
 
 func _ready() -> void:
@@ -52,7 +53,7 @@ func _on_top_entered(body: Node2D) -> void:
 		return
 	if body.name == "Player" or body is CharacterBody2D:
 		state = State.SHAKING
-		timer = shake_duration
+		timer = maxf(0.18, shake_duration * shake_speed_multiplier)
 
 
 func reset_platform() -> void:

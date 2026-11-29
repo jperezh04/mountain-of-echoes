@@ -14,11 +14,11 @@ const FONT_SANS_PATH := "res://moe_editable/ui/fonts/SpaceGrotesk.ttf"
 
 @export_group("Ajustes del Nivel 2 (Editables en Godot)")
 @export var level_title: String = "02 / EL ABISMO DE LOS ECOS"
-@export var starting_lives: int = 2
+@export var starting_lives: int = 3
 @export var total_required_runes: int = 3
 @export var darkness_color: Color = Color(0.052, 0.048, 0.095, 1.0)
 @export var enable_fog_particles: bool = true
-@export_range(0.0, 1.0, 0.001) var fnaf_minigame_chance: float = 0.01 ## 0.01 = 1/100 (0.001 = 1/1000). Pulsa [F4] en juego para forzarlo al 100%.
+@export_range(0.0, 1.0, 0.001) var fnaf_minigame_chance: float = 0.01 ## 0.01 = 1/100 al perder las 3 vidas. Pulsa [F4] o usa los Easter Eggs para forzarlo.
 
 @onready var walkways: TileMapLayer = $Walkways
 @onready var abyss_cliffs: TileMapLayer = $AbyssCliffs
@@ -34,7 +34,7 @@ const FONT_SANS_PATH := "res://moe_editable/ui/fonts/SpaceGrotesk.ttf"
 var font_serif: Font = null
 var font_sans: Font = null
 
-var lives: int = 2
+var lives: int = 3
 var runes_collected: int = 0
 var echoes_collected: int = 0
 var deaths_count: int = 0
@@ -754,6 +754,14 @@ func _open_ending_sequence() -> void:
 
 	PlatformerPlayerScript.decision_expose_council = PlatformerPlayerScript.shield_unlocked or PlatformerPlayerScript.rancor_traps_triggered < 2
 	PlatformerPlayerScript.choice_made_in_abyss = true
+	# Registrar si el jugador fue muy cauteloso o apresurado en el Abismo para el Nivel 03
+	var l2_habits := {}
+	if elapsed_time < 75.0:
+		l2_habits["speed_rush"] = 0.55
+	elif elapsed_time > 180.0:
+		l2_habits["camper"] = 0.52
+	if not l2_habits.is_empty():
+		GameProgressScript.merge_habits(l2_habits)
 	GameProgressScript.complete_level(2, elapsed_time, runes_collected)
 	_refresh_ending_choice_modal_text()
 	lore_modal.visible = true
@@ -854,10 +862,15 @@ func _on_player_died(cause: String) -> void:
 			lbl_death_footer.text = "HAS CAÍDO EN EL ABISMO (0 VIDAS)  ·  [R] Reintentar Nivel 02  ·  [Q] Menú Principal"
 		return
 
-	# Probabilidad rara estilo Easter Egg de FNaF 2 (1/100 por defecto, o 100% si activó el ritual Easter Egg)
-	var effective_chance := 1.0 if easter_egg_guaranteed_next_death else fnaf_minigame_chance
-	easter_egg_guaranteed_next_death = false
-	if randf() < effective_chance:
+	# Probabilidad 1/100 al perder las 3 vidas (o 100% si activó un Easter Egg / F4)
+	var should_trigger_fnaf := false
+	if easter_egg_guaranteed_next_death:
+		should_trigger_fnaf = true
+		easter_egg_guaranteed_next_death = false
+	elif lives <= 0 and randf() < fnaf_minigame_chance:
+		should_trigger_fnaf = true
+
+	if should_trigger_fnaf:
 		death_overlay.visible = false
 		_launch_fnaf_death_minigame(my_seq, v_text, b_text)
 	else:

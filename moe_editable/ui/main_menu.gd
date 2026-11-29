@@ -1027,7 +1027,7 @@ func _refresh_level_cards() -> void:
 		lbl_l3_seal_icon.add_theme_color_override("font_color", Color(1.0, 0.86, 0.42, 1.0))
 		lbl_l3_seal_text.text = "CUMBRE ABIERTA"
 		lbl_l3_seal_text.add_theme_color_override("font_color", Color(0.72, 0.95, 1.0, 0.95))
-		lbl_l3_desc.text = "Ascenso final bajo el cielo helado. Reúne las 3 Runas de la Cumbre y decide el destino del valle."
+		lbl_l3_desc.text = "La Cumbre aprende tus mañas (dash, salto, prisa, quietud o pisotón) y adapta sus castigos en vivo. Reúne las 3 Runas y decide el final."
 		var end_tag := "Final %d/3 obtenido" % GAME_PROGRESS.ending_id if GAME_PROGRESS.ending_id > 0 else "3 finales posibles"
 		lbl_l3_stats.text = "◆ Runas %d/3  ·  ⏱ %s\n%s" % [
 			int(GAME_PROGRESS.level_runes.get(3, 0)),
