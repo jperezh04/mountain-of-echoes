@@ -10,7 +10,7 @@ const PlayerScript = preload("res://moe_editable/scripts/player.gd")
 const SAVE_VERSION := 1
 const TOTAL_LEVELS := 4
 const RUNES_PER_LEVEL := {1: 3, 2: 3, 3: 3, 4: 0}
-const VESTIGES_PER_LEVEL := {1: 10, 2: 6, 3: 4, 4: 3}
+const VESTIGES_PER_LEVEL := {1: 10, 2: 6, 3: 4, 4: 5}
 
 const LEVEL_SCENES := {
 	1: "res://moe_editable/level1_pass.tscn",

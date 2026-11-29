@@ -1490,10 +1490,13 @@ func _update_escape_hazards(delta: float) -> void:
 	if avalanche.active:
 		escape_icicle_timer -= delta
 		if escape_icicle_timer <= 0.0 and player.global_position.x < avalanche.stop_x - 160.0:
-			escape_icicle_timer = 3.4
+			escape_icicle_timer = 2.35 if player.global_position.x > 4600.0 else 2.75
 			if has_node("Backdrop/Background") and $Backdrop/Background.has_method("trigger_lightning"):
-				$Backdrop/Background.trigger_lightning(0.26)
-			_spawn_predictive_icicle(player.global_position + Vector2(180.0, 0.0))
+				$Backdrop/Background.trigger_lightning(0.28)
+			_spawn_predictive_icicle(player.global_position + Vector2(165.0, 0.0))
+			# En los últimos tramos del escape cae una segunda estalactita escalonada
+			if player.global_position.x > 4600.0:
+				_spawn_predictive_icicle(player.global_position + Vector2(265.0, 0.0))
 
 
 func _compute_ending_id() -> int:

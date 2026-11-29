@@ -1123,7 +1123,7 @@ func _refresh_level_cards() -> void:
 		lbl_l4_seal_text.add_theme_color_override("font_color", Color(1.0, 0.84, 0.56, 0.95))
 		lbl_l4_desc.text = "La cumbre se desploma tras despertar el canto. Huye de la avalancha hacia el valle y descubre tu epílogo."
 		var end_tag4 := "Final %d/3 alcanzado" % GAME_PROGRESS.ending_id if GAME_PROGRESS.ending_id > 0 else "Epílogo cinematográfico"
-		lbl_l4_stats.text = "⏱ %s  ·  ✦ Ecos %d/3\n%s" % [
+		lbl_l4_stats.text = "⏱ %s  ·  ✦ Ecos %d/5\n%s" % [
 			GAME_PROGRESS.format_time(float(GAME_PROGRESS.best_times.get(4, 0.0))),
 			GAME_PROGRESS.vestiges_in_level(4),
 			end_tag4,
