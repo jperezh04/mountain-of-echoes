@@ -226,6 +226,9 @@ func _ready() -> void:
 
 	if note_time <= 0.0:
 		notice.text = ""
+	# Contorno oscuro en los avisos del HUD para máxima legibilidad sobre la luna y la nieve
+	notice.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08, 0.96))
+	notice.add_theme_constant_override("outline_size", 4)
 	win_panel.hide()
 
 	if DisplayServer.get_name() != "headless":
@@ -712,9 +715,9 @@ func _spawn_predictive_icicle(target_ground_pos: Vector2) -> void:
 	add_child(icicle)
 	active_icicles.append(icicle)
 
-	# Línea de advertencia telegrafiada
+	# Línea de advertencia telegrafiada (termina exactamente en el suelo)
 	var warn := Polygon2D.new()
-	warn.polygon = PackedVector2Array([Vector2(-2, 0), Vector2(2, 0), Vector2(2, 152), Vector2(-2, 152)])
+	warn.polygon = PackedVector2Array([Vector2(-2, 0), Vector2(2, 0), Vector2(2, 148), Vector2(-2, 148)])
 	warn.color = Color(1.0, 0.36, 0.44, 0.48)
 	icicle.add_child(warn)
 

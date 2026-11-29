@@ -205,6 +205,8 @@ func _enter_vulnerable() -> void:
 func _update_projectiles(delta: float) -> void:
 	var p_pos := target.global_position + Vector2(0, -18) if is_instance_valid(target) else Vector2(-9999, -9999)
 	for i in range(projectiles.size() - 1, -1, -1):
+		if i >= projectiles.size():
+			continue
 		var pr := projectiles[i]
 		pr["pos"] = (pr["pos"] as Vector2) + (pr["vel"] as Vector2) * delta
 		pr["life"] = float(pr["life"]) - delta
@@ -212,7 +214,8 @@ func _update_projectiles(delta: float) -> void:
 		if is_instance_valid(target) and not target.locked and pos.distance_to(p_pos) < 16.0:
 			projectiles.remove_at(i)
 			target.take_hit(false)
-			continue
+			# take_hit() puede disparar reset_boss() y vaciar projectiles; salimos del loop de forma segura.
+			return
 		if float(pr["life"]) <= 0.0 or pos.y > arena_floor_y + 120.0:
 			projectiles.remove_at(i)
 
