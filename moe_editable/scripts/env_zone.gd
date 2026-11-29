@@ -34,6 +34,13 @@ var _bodies: Array[Node2D] = []
 var _clock := 0.0
 var _gust_factor := 1.0
 
+# Modificadores dinámicos inyectados por el Director IA de Hábitos del escenario
+var ai_slip_mult := 1.0      # < 1.0 hace el hielo más resbaladizo; > 1.0 da más agarre
+var ai_wind_mult := 1.0      # > 1.0 amplifica el viento en contra; < 1.0 lo calma
+var ai_gust_speed := 1.0     # > 1.0 acelera la frecuencia de ráfagas
+var ai_lift_mult := 1.0      # < 1.0 debilita ligeramente corrientes ascendentes
+var ai_alert_tint := Color(0.0, 0.0, 0.0, 0.0) ## Tinte sutil cuando la IA altera esta zona
+
 
 func _ready() -> void:
 	collision_layer = 0
@@ -63,7 +70,7 @@ func _sync_shape() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	_clock += delta
+	_clock += delta * (ai_gust_speed if zone_kind == "wind" else 1.0)
 	if zone_kind == "wind":
 		if gust_period > 0.1:
 			var phase := fposmod(_clock + gust_phase, gust_period) / gust_period
@@ -95,12 +102,22 @@ func _physics_process(delta: float) -> void:
 func _current_effect() -> Dictionary:
 	match zone_kind:
 		"ice":
-			return {"slip": slip_scale, "wind": 0.0, "lift": 0.0}
+			return {"slip": clampf(slip_scale * ai_slip_mult, 0.10, 1.0), "wind": 0.0, "lift": 0.0}
 		"wind":
-			return {"slip": 1.0, "wind": wind_strength * _gust_factor, "lift": 0.0}
+			# Solo amplificamos el viento en contra (negativo); si es de cola lo dejamos justo
+			var w_mult := ai_wind_mult if wind_strength < 0.0 else (1.0 if ai_wind_mult >= 1.0 else ai_wind_mult)
+			return {"slip": 1.0, "wind": wind_strength * w_mult * _gust_factor, "lift": 0.0}
 		"updraft":
-			return {"slip": 1.0, "wind": 0.0, "lift": lift_speed}
+			return {"slip": 1.0, "wind": 0.0, "lift": maxf(295.0, lift_speed * ai_lift_mult)}
 	return {}
+
+
+func reset_ai_modifiers() -> void:
+	ai_slip_mult = 1.0
+	ai_wind_mult = 1.0
+	ai_gust_speed = 1.0
+	ai_lift_mult = 1.0
+	ai_alert_tint = Color(0.0, 0.0, 0.0, 0.0)
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -176,5 +193,7 @@ func _draw() -> void:
 				draw_line(Vector2(-7.0, ay + 4.0), Vector2(0.0, ay - 4.0), Color(0.76, 0.99, 1.0, 0.55), 1.6)
 				draw_line(Vector2(7.0, ay + 4.0), Vector2(0.0, ay - 4.0), Color(0.76, 0.99, 1.0, 0.55), 1.6)
 
+	if ai_alert_tint.a > 0.01:
+		draw_rect(rect, ai_alert_tint)
 	if Engine.is_editor_hint():
 		draw_rect(rect, Color(0.45, 0.95, 1.0, 0.65), false, 1.0)

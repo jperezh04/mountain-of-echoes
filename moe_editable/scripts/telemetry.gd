@@ -25,12 +25,12 @@ const HABIT_LABELS := {
 }
 
 const HABIT_WHISPERS := {
-	"none": "La Cumbre calma sus vientos al ver que cambias tu paso.",
-	"dash_spam": "◈ LA CUMBRE APRENDE: «Abusas del impulso...» · Escarcha Anti-Dash activa.",
-	"jump_spam": "◈ LA CUMBRE APRENDE: «Saltas sin cesar...» · Viento descendente e intercepción aérea.",
-	"speed_rush": "◈ LA CUMBRE APRENDE: «Corres sin mirar...» · Hielo frágil y estalactitas predictivas.",
-	"camper": "◈ LA CUMBRE APRENDE: «Te quedas inmóvil...» · Frío cortante y Guardianes en alerta.",
-	"stomp_spam": "◈ LA CUMBRE APRENDE: «Siempre pisoteas...» · Coronas de espinas en los Guardianes.",
+	"none": "La montaña calma su gravedad y sus vientos al ver que cambias tu paso.",
+	"dash_spam": "◈ LA MONTAÑA APRENDE: «Abusas del dash...» · Hielo más resbaladizo, viento fuerte y recarga lenta.",
+	"jump_spam": "◈ LA MONTAÑA APRENDE: «Saltas sin cesar...» · Gravedad pesada y corrientes debilitadas.",
+	"speed_rush": "◈ LA MONTAÑA APRENDE: «Corres sin frenar...» · Hielo frágil, puentes acelerados y estalactitas.",
+	"camper": "◈ LA MONTAÑA APRENDE: «Te quedas quieto...» · Frío cortante, ráfagas rápidas y Guardianes en alerta.",
+	"stomp_spam": "◈ LA MONTAÑA APRENDE: «Siempre pisoteas...» · Gravedad flotante y coronas de espinas.",
 }
 
 # Contadores acumulados

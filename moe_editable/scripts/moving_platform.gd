@@ -20,6 +20,7 @@ extends AnimatableBody2D
 
 var origin := Vector2.ZERO
 var _clock := 0.0
+var ai_speed_mult := 1.0 ## Multiplicador dinámico del Director IA (acelera puentes en speed_rush)
 
 
 func _ready() -> void:
@@ -48,7 +49,7 @@ func reset_platform() -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	_clock += delta
+	_clock += delta * ai_speed_mult
 	var half_cycle := maxf(0.2, travel_duration) + maxf(0.0, pause_duration)
 	var cycle := half_cycle * 2.0
 	var t := fposmod(_clock, cycle)
@@ -85,10 +86,11 @@ func _draw() -> void:
 	draw_rect(Rect2(-half_w, -8.0, platform_width, 4.0), Color(0.86, 0.97, 1.0, 1.0))
 	draw_rect(Rect2(-half_w, 4.0, platform_width, 4.0), Color(0.09, 0.16, 0.27, 0.95))
 	draw_rect(rect, Color(0.48, 0.92, 1.0, 0.90), false, 1.4)
-	# Gema rúnica central pulsante
+	# Gema rúnica central pulsante (cambia a carmesí cuando la IA acelera la plataforma)
 	var glow := 0.72 + 0.28 * sin(_clock * 5.0)
-	draw_circle(Vector2(0, 1), 9.0, Color(0.42, 0.95, 1.0, 0.20 * glow))
+	var core_col := Color(1.0, 0.44, 0.48, glow) if ai_speed_mult > 1.08 else Color(0.50, 0.97, 1.0, glow)
+	draw_circle(Vector2(0, 1), 9.0, Color(core_col.r, core_col.g, core_col.b, 0.22 * glow))
 	draw_colored_polygon(
 		PackedVector2Array([Vector2(0, -3), Vector2(6, 1), Vector2(0, 5), Vector2(-6, 1)]),
-		Color(0.50, 0.97, 1.0, glow)
+		core_col
 	)

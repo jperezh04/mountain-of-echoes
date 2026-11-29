@@ -41,6 +41,7 @@ var guardians: Array[Node] = []
 var items: Array[Node] = []
 var crumble_platforms: Array[Node] = []
 var moving_platforms: Array[Node] = []
+var env_zones: Array[Node] = []
 var lore_cairns: Array[Node] = []
 
 var lives := 3
@@ -149,7 +150,7 @@ func _ready() -> void:
 		elif "shake_speed_multiplier" in node:
 			crumble_platforms.append(node)
 
-	# Detectar items e hitos narrativos
+	# Detectar items, zonas ambientales (hielo/viento/corrientes) e hitos narrativos
 	for node in find_children("*", "Area2D", true, false):
 		if node.has_method("activate"):
 			items.append(node)
@@ -160,6 +161,8 @@ func _ready() -> void:
 			var cb := _on_item_entered.bind(node)
 			if not node.body_entered.is_connected(cb):
 				node.body_entered.connect(cb)
+		elif node.has_method("reset_ai_modifiers"):
+			env_zones.append(node)
 		elif node.has_signal("lore_discovered"):
 			lore_cairns.append(node)
 			if not node.lore_discovered.is_connected(_on_lore_cairn_discovered):
@@ -208,14 +211,18 @@ func _ready() -> void:
 	_build_pause_menu()
 	_build_env_indicator()
 
-	# En Nivel 03 activamos el HUD del Director IA y cargamos las mañas aprendidas en capítulos previos
-	if level_number == 3:
-		_build_director_hud()
-		telemetry.load_prior_habits(GameProgressScript.habit_profile, 0.78)
+	# Director IA activo en TODOS los niveles de plataforma (01, 03 y 04) afectando al escenario
+	_build_director_hud()
+	if level_number >= 3:
+		telemetry.load_prior_habits(GameProgressScript.habit_profile, 0.78 if level_number == 3 else 0.55)
 		var remembered := GameProgressScript.dominant_habit()
-		if remembered != "":
+		if remembered != "" and level_number == 3:
 			var lbl := String(TelemetryManagerScript.HABIT_LABELS.get(remembered, remembered))
 			_show_note("◈ La Cumbre recuerda tus mañas del Paso: %s" % lbl, 4.4)
+		if telemetry.active_habit != "none":
+			active_punishment_id = telemetry.active_habit
+			active_punishment_label = String(TelemetryManagerScript.HABIT_LABELS.get(active_punishment_id, "ADAPTADO"))
+			_apply_habit_countermeasures(active_punishment_id)
 
 	if miniboss != null:
 		_build_boss_hud()
@@ -272,11 +279,13 @@ func _build_env_indicator() -> void:
 	env_pill = Label.new()
 	env_pill.name = "EnvIndicator"
 	env_pill.offset_left = 18.0
-	env_pill.offset_top = 46.0
-	env_pill.offset_right = 340.0
-	env_pill.offset_bottom = 66.0
+	env_pill.offset_top = 76.0 if level_number == 4 else 46.0
+	env_pill.offset_right = 460.0
+	env_pill.offset_bottom = 96.0 if level_number == 4 else 66.0
 	env_pill.add_theme_font_size_override("font_size", 11)
 	env_pill.add_theme_color_override("font_color", Color(0.62, 0.94, 1.0, 0.95))
+	env_pill.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08, 0.92))
+	env_pill.add_theme_constant_override("outline_size", 3)
 	env_pill.text = ""
 	$HUD.add_child(env_pill)
 
@@ -291,13 +300,16 @@ func _build_director_hud() -> void:
 	$HUD.add_child(frost_vignette)
 	$HUD.move_child(frost_vignette, 0)
 
-	# Panel discreto arriba al centro-derecha mostrando la maña que observa/castiga la Cumbre
+	# Panel discreto mostrando el hábito que aprende y adapta el escenario
+	# En Nivel 04 se ubica a la izquierda bajo el panel de vidas para no chocar con el aviso de avalancha
+	var is_l4 := (level_number == 4)
+	var panel_w := 284.0 if is_l4 else 326.0
 	director_panel = Panel.new()
 	director_panel.name = "DirectorPanel"
-	director_panel.offset_left = 340.0
-	director_panel.offset_top = 12.0
-	director_panel.offset_right = 666.0
-	director_panel.offset_bottom = 42.0
+	director_panel.offset_left = 18.0 if is_l4 else 340.0
+	director_panel.offset_top = 46.0 if is_l4 else 12.0
+	director_panel.offset_right = director_panel.offset_left + panel_w
+	director_panel.offset_bottom = director_panel.offset_top + 28.0
 	director_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.05, 0.08, 0.15, 0.86)
@@ -309,22 +321,22 @@ func _build_director_hud() -> void:
 
 	director_label = Label.new()
 	director_label.offset_left = 10.0
-	director_label.offset_top = 4.0
-	director_label.offset_right = 316.0
-	director_label.offset_bottom = 20.0
+	director_label.offset_top = 3.0
+	director_label.offset_right = panel_w - 10.0
+	director_label.offset_bottom = 19.0
 	director_label.add_theme_font_size_override("font_size", 10)
 	director_label.add_theme_color_override("font_color", Color(0.75, 0.92, 1.0, 0.96))
-	director_label.text = "◈ LA CUMBRE OBSERVA TU ESTILO..."
+	director_label.text = "◈ LA MONTAÑA OBSERVA TU ESTILO..."
 	director_panel.add_child(director_label)
 
 	var bar_bg := ColorRect.new()
-	bar_bg.position = Vector2(10.0, 22.0)
-	bar_bg.size = Vector2(306.0, 4.0)
+	bar_bg.position = Vector2(10.0, 20.0)
+	bar_bg.size = Vector2(panel_w - 20.0, 4.0)
 	bar_bg.color = Color(0.12, 0.18, 0.28, 0.9)
 	director_panel.add_child(bar_bg)
 
 	director_bar_fill = ColorRect.new()
-	director_bar_fill.position = Vector2(10.0, 22.0)
+	director_bar_fill.position = Vector2(10.0, 20.0)
 	director_bar_fill.size = Vector2(0.0, 4.0)
 	director_bar_fill.color = Color(0.42, 0.92, 1.0, 0.95)
 	director_panel.add_child(director_bar_fill)
@@ -580,8 +592,7 @@ func _process(delta: float) -> void:
 		if note_time <= 0.0:
 			notice.text = ""
 		telemetry.update(delta, elapsed, player)
-		if level_number == 3:
-			_update_summit_punishments(delta)
+		_update_summit_punishments(delta)
 		if avalanche != null:
 			_update_escape_hazards(delta)
 
@@ -608,8 +619,17 @@ func _on_stomp() -> void:
 
 
 func _on_adaptation_triggered(state_name: String, _message: String, target_gravity_scale: float) -> void:
-	if is_instance_valid(player) and active_punishment_id != "jump_spam":
+	if is_instance_valid(player) and active_punishment_id != "jump_spam" and active_punishment_id != "stomp_spam":
 		player.target_gravity_scale = target_gravity_scale
+	if active_punishment_id == "none":
+		for ez in env_zones:
+			if is_instance_valid(ez):
+				if state_name == "ALIENTO SERENO":
+					ez.ai_slip_mult = 1.25
+					ez.ai_wind_mult = 0.78
+					ez.ai_lift_mult = 1.06
+				else:
+					ez.reset_ai_modifiers()
 	if has_node("Backdrop/Background"):
 		var bg = $Backdrop/Background
 		if state_name == "VIENTO GÉLIDO":
@@ -621,11 +641,9 @@ func _on_adaptation_triggered(state_name: String, _message: String, target_gravi
 
 
 # =============================================================================
-# DIRECTOR IA DEL NIVEL 03: CASTIGOS ACTIVOS SEGÚN MAÑAS APRENDIDAS
+# DIRECTOR IA EN TODOS LOS STAGES: CASTIGOS DINÁMICOS QUE ALTERAN EL ESCENARIO
 # =============================================================================
 func _on_habit_punishment_changed(habit_id: String, habit_label: String, _severity: float, whisper: String) -> void:
-	if level_number != 3:
-		return
 	active_punishment_id = habit_id
 	active_punishment_label = habit_label
 	_apply_habit_countermeasures(habit_id)
@@ -634,7 +652,10 @@ func _on_habit_punishment_changed(habit_id: String, habit_label: String, _severi
 
 
 func _apply_habit_countermeasures(habit_id: String) -> void:
-	# 1. Restablecer valores base antes de aplicar el castigo dominante
+	var is_l1 := (level_number == 1)
+	var is_l4 := (level_number == 4)
+
+	# 1. Restablecer valores base del jugador, enemigos y elementos del escenario
 	if is_instance_valid(player):
 		player.dash_recharge = base_dash_recharge
 		player.target_gravity_scale = 1.0
@@ -647,46 +668,88 @@ func _apply_habit_countermeasures(habit_id: String) -> void:
 	for cp in crumble_platforms:
 		if is_instance_valid(cp):
 			cp.shake_speed_multiplier = 1.0
+	for mp in moving_platforms:
+		if is_instance_valid(mp):
+			mp.ai_speed_mult = 1.0
+	for ez in env_zones:
+		if is_instance_valid(ez):
+			ez.reset_ai_modifiers()
 	if is_instance_valid(shadow):
 		shadow.delay = 2.2
+	if has_node("Backdrop/Background"):
+		$Backdrop/Background.wind_factor = 1.0
 
-	# 2. Activar la contramedida correspondiente a la maña aprendida
+	# 2. Activar contramedidas en el escenario según la maña aprendida
 	match habit_id:
 		"dash_spam":
 			if is_instance_valid(player):
-				player.dash_recharge = 1.75
-			for g in guardians:
-				if is_instance_valid(g):
-					g.anti_dash_counter = true
+				player.dash_recharge = base_dash_recharge * (1.45 if is_l1 else (1.55 if is_l4 else 1.75))
+			for ez in env_zones:
+				if is_instance_valid(ez):
+					if ez.zone_kind == "ice":
+						ez.ai_slip_mult = 0.72 if is_l1 else 0.64
+						ez.ai_alert_tint = Color(0.55, 0.25, 0.95, 0.14)
+					elif ez.zone_kind == "wind":
+						ez.ai_wind_mult = 1.22 if is_l1 else 1.32
+						ez.ai_alert_tint = Color(0.85, 0.32, 0.55, 0.10)
+			if not is_l1:
+				for g in guardians:
+					if is_instance_valid(g):
+						g.anti_dash_counter = true
+			if has_node("Backdrop/Background"):
+				$Backdrop/Background.wind_factor = 2.2
 		"jump_spam":
 			if is_instance_valid(player):
-				player.target_gravity_scale = 1.24
-			for g in guardians:
-				if is_instance_valid(g):
-					g.predictive_pursuit = true
+				player.target_gravity_scale = 1.18 if is_l1 else (1.22 if is_l4 else 1.26)
+			for ez in env_zones:
+				if is_instance_valid(ez) and ez.zone_kind == "updraft":
+					ez.ai_lift_mult = 0.86 if is_l1 else 0.82
+					ez.ai_alert_tint = Color(0.95, 0.38, 0.45, 0.13)
+			if not is_l1:
+				for g in guardians:
+					if is_instance_valid(g):
+						g.predictive_pursuit = true
+			if has_node("Backdrop/Background"):
+				$Backdrop/Background.wind_factor = 2.0
 		"speed_rush":
 			for cp in crumble_platforms:
 				if is_instance_valid(cp):
-					cp.shake_speed_multiplier = 0.48
+					cp.shake_speed_multiplier = 0.65 if is_l1 else (0.62 if is_l4 else 0.48)
+			for mp in moving_platforms:
+				if is_instance_valid(mp):
+					mp.ai_speed_mult = 1.24 if is_l1 else (1.30 if is_l4 else 1.40)
 			if is_instance_valid(shadow):
-				shadow.delay = 1.35
+				shadow.delay = 1.55 if is_l1 else 1.35
+			if has_node("Backdrop/Background"):
+				$Backdrop/Background.wind_factor = 2.3
 		"camper":
 			for g in guardians:
 				if is_instance_valid(g):
-					g.sense_multiplier = 1.48
+					g.sense_multiplier = 1.28 if is_l1 else 1.48
+			for ez in env_zones:
+				if is_instance_valid(ez) and ez.zone_kind == "wind":
+					ez.ai_gust_speed = 1.28 if is_l1 else 1.42
+					ez.ai_alert_tint = Color(0.45, 0.85, 1.0, 0.10)
 		"stomp_spam":
+			if is_instance_valid(player):
+				# Gravedad ligera flotante que altera el ritmo de caída para el pisotón
+				player.target_gravity_scale = 0.90 if is_l1 else 0.87
 			for g in guardians:
 				if is_instance_valid(g):
-					g.spiked_crown = true
+					if is_l1:
+						g.sense_multiplier = 1.25
+					else:
+						g.spiked_crown = true
 
 
 func _update_summit_punishments(delta: float) -> void:
-	# 1. Castigo CAMPER: congelación progresiva si el jugador se queda quieto mucho rato
-	if active_punishment_id == "camper" and telemetry.idle_streak > 1.4:
-		camper_frost = minf(1.0, camper_frost + delta * 0.24)
+	# 1. Castigo CAMPER: congelación progresiva si el jugador se queda quieto (no hace falta en L4 por la avalancha)
+	if active_punishment_id == "camper" and level_number != 4 and telemetry.idle_streak > 1.5:
+		var frost_rate := 0.16 if level_number == 1 else 0.24
+		camper_frost = minf(1.0, camper_frost + delta * frost_rate)
 		if camper_frost >= 1.0:
 			camper_frost = 0.0
-			_show_note("❄ ¡El hielo de la Cumbre te alcanzó por permanecer quieto!", 3.2)
+			_show_note("❄ ¡El hielo de la montaña te alcanzó por permanecer quieto!", 3.2)
 			player.take_hit(false)
 	else:
 		camper_frost = maxf(0.0, camper_frost - delta * 0.65)
@@ -694,17 +757,18 @@ func _update_summit_punishments(delta: float) -> void:
 	if frost_vignette:
 		frost_vignette.color = Color(0.45, 0.85, 1.0, camper_frost * 0.34)
 
-	# 2. Castigo SPEED_RUSH: estalactita predictiva telegrafiada delante de tu carrera
-	if active_punishment_id == "speed_rush":
+	# 2. Castigo SPEED_RUSH: estalactita predictiva telegrafiada delante de tu carrera (L1 y L3; L4 ya tiene avalancha)
+	if active_punishment_id == "speed_rush" and level_number != 4:
 		icicle_cooldown -= delta
 		if icicle_cooldown <= 0.0 and telemetry.current_speed > 185.0 and is_instance_valid(player):
-			icicle_cooldown = 4.2
+			icicle_cooldown = 5.2 if level_number == 1 else 4.0
 			_spawn_predictive_icicle(player.global_position + Vector2(player.facing * 124.0, 0.0))
 	else:
-		icicle_cooldown = minf(icicle_cooldown, 2.0)
+		icicle_cooldown = minf(icicle_cooldown, 2.2)
 
 	# 3. Actualizar HUD del Director IA
 	if director_label and director_bar_fill and director_panel:
+		var bar_max_w := director_panel.size.x - 20.0
 		var best_val := 0.0
 		var best_id := "none"
 		for k in telemetry.habit_scores.keys():
@@ -715,22 +779,22 @@ func _update_summit_punishments(delta: float) -> void:
 
 		if active_punishment_id != "none":
 			var counter_names := {
-				"dash_spam": "ESCARCHA ANTI-DASH",
-				"jump_spam": "VIENTO & INTERCEPCIÓN",
-				"speed_rush": "HIELO FRÁGIL & ESTALACTITAS",
+				"dash_spam": "HIELO & ANTI-DASH",
+				"jump_spam": "GRAVEDAD PESADA",
+				"speed_rush": "PUENTES RÁPIDOS & HIELO",
 				"camper": "FRÍO DEL QUIETO",
-				"stomp_spam": "CORONAS DE ESPINAS",
+				"stomp_spam": "GRAVEDAD BAJA & ESPINAS",
 			}
-			director_label.text = "◈ CASTIGO: %s" % String(counter_names.get(active_punishment_id, active_punishment_label))
+			director_label.text = "◈ IA STAGE: %s" % String(counter_names.get(active_punishment_id, active_punishment_label))
 			director_label.add_theme_color_override("font_color", Color(1.0, 0.52, 0.45, 1.0))
 			director_bar_fill.color = Color(1.0, 0.38, 0.42, 0.96)
-			director_bar_fill.size.x = clampf(telemetry.active_severity, 0.0, 1.0) * 306.0
+			director_bar_fill.size.x = clampf(telemetry.active_severity, 0.0, 1.0) * bar_max_w
 		else:
 			var watch_lbl := String(TelemetryManagerScript.HABIT_LABELS.get(best_id, "ESTILO EQUILIBRADO"))
-			director_label.text = "◈ OBSERVANDO: %s (%.0f%%)" % [watch_lbl, best_val * 100.0]
+			director_label.text = "◈ IA OBSERVA: %s (%.0f%%)" % [watch_lbl, best_val * 100.0]
 			director_label.add_theme_color_override("font_color", Color(0.72, 0.92, 1.0, 0.95))
 			director_bar_fill.color = Color(0.42, 0.92, 1.0, 0.92)
-			director_bar_fill.size.x = clampf(best_val / 0.50, 0.0, 1.0) * 306.0
+			director_bar_fill.size.x = clampf(best_val / 0.50, 0.0, 1.0) * bar_max_w
 
 
 func _spawn_predictive_icicle(target_ground_pos: Vector2) -> void:
@@ -1041,6 +1105,11 @@ func _update_hud() -> void:
 			$HUD/TopPanel.offset_right = 196.0 if shield_tag != "" else 166.0
 	if env_pill and is_instance_valid(player):
 		var tags: Array[String] = []
+		if "gravity_scale" in player and absf(player.gravity_scale - 1.0) > 0.05:
+			if player.gravity_scale > 1.0:
+				tags.append("⬇ GRAVEDAD %.2fx" % player.gravity_scale)
+			else:
+				tags.append("⬆ GRAVEDAD %.2fx" % player.gravity_scale)
 		if "slip_scale" in player and player.slip_scale < 0.8:
 			tags.append("❄ HIELO")
 		if "wind_push" in player and absf(player.wind_push) > 12.0:
