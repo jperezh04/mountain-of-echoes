@@ -86,6 +86,21 @@ var boss_hp_bar: ColorRect = null
 var avalanche_label: Label = null
 var escape_icicle_timer := 2.4
 
+# Entrada WARNING y diálogo en chat con el Miniboss
+var in_boss_dialogue := false
+var boss_warning_timer := 0.0
+var boss_warning_panel: Panel = null
+var boss_warning_title: Label = null
+var dialogue_panel: Panel = null
+var dialogue_speaker: Label = null
+var dialogue_text: Label = null
+var dialogue_hint: Label = null
+var dialogue_portrait_hero: TextureRect = null
+var dialogue_portrait_boss: ColorRect = null
+var dialogue_lines: Array[Dictionary] = []
+var dialogue_idx := 0
+var dialogue_post_victory := false
+
 
 func _ready() -> void:
 	GameProgressScript.load_game()
@@ -142,8 +157,9 @@ func _ready() -> void:
 				total_runes += 1
 			elif node.kind == "echo":
 				total_echoes += 1
-			if not node.body_entered.is_connected(_on_item_entered):
-				node.body_entered.connect(_on_item_entered.bind(node))
+			var cb := _on_item_entered.bind(node)
+			if not node.body_entered.is_connected(cb):
+				node.body_entered.connect(cb)
 		elif node.has_signal("lore_discovered"):
 			lore_cairns.append(node)
 			if not node.lore_discovered.is_connected(_on_lore_cairn_discovered):
@@ -154,6 +170,8 @@ func _ready() -> void:
 		if node.has_signal("boss_defeated"):
 			miniboss = node
 			miniboss.target = player
+			if miniboss.has_signal("boss_intro_requested"):
+				miniboss.boss_intro_requested.connect(_on_boss_intro_requested)
 			miniboss.boss_awakened.connect(_on_boss_awakened)
 			miniboss.boss_taunted.connect(_on_boss_taunted)
 			miniboss.boss_damaged.connect(_on_boss_damaged)
@@ -478,7 +496,7 @@ func _set_world_active(active: bool) -> void:
 
 
 func _toggle_pause() -> void:
-	if finished or game_over or in_fnaf_minigame or has_node("CatcadeOverlay"):
+	if finished or game_over or in_fnaf_minigame or in_boss_dialogue or boss_warning_timer > 0.0 or has_node("CatcadeOverlay"):
 		return
 	paused = not paused
 	_set_world_active(not paused)
@@ -516,7 +534,18 @@ func _register_input() -> void:
 
 
 func _process(delta: float) -> void:
-	if not paused and not finished and not game_over and not in_fnaf_minigame:
+	if boss_warning_timer > 0.0:
+		boss_warning_timer = maxf(0.0, boss_warning_timer - delta)
+		if boss_warning_panel:
+			var flash := 0.72 + 0.28 * sin(Time.get_ticks_msec() * 0.022)
+			boss_warning_panel.modulate.a = flash
+		if boss_warning_timer <= 0.0:
+			if boss_warning_panel:
+				boss_warning_panel.visible = false
+			_begin_boss_intro_chat()
+		return
+
+	if not paused and not finished and not game_over and not in_fnaf_minigame and not in_boss_dialogue:
 		elapsed += delta
 		note_time = maxf(0.0, note_time - delta)
 		if note_time <= 0.0:
@@ -870,8 +899,14 @@ func _on_hurt() -> void:
 		shadow.reset_shadow()
 	if is_instance_valid(miniboss):
 		miniboss.reset_boss()
+		in_boss_dialogue = false
+		boss_warning_timer = 0.0
 		if boss_panel:
 			boss_panel.visible = false
+		if boss_warning_panel:
+			boss_warning_panel.visible = false
+		if dialogue_panel:
+			dialogue_panel.visible = false
 	if is_instance_valid(avalanche):
 		avalanche.reset_behind(player.spawn.x - 230.0)
 	_play(preload("res://moe_editable/audio/hurt.wav"))
@@ -967,9 +1002,14 @@ func _update_hud() -> void:
 	for i in range(starting_lives):
 		hearts += "♥" if i < lives else "♡"
 	var shield_tag := "  🛡" if ("shield_active" in player and player.shield_active) else ""
-	stats.text = "%s   ◆ %d/%d   ✦ %d%s" % [hearts, runes, maxi(1, total_runes), echoes, shield_tag]
-	if has_node("HUD/TopPanel"):
-		$HUD/TopPanel.offset_right = 264.0 if shield_tag != "" else 234.0
+	if total_runes > 0:
+		stats.text = "%s   ◆ %d/%d   ✦ %d%s" % [hearts, runes, total_runes, echoes, shield_tag]
+		if has_node("HUD/TopPanel"):
+			$HUD/TopPanel.offset_right = 264.0 if shield_tag != "" else 234.0
+	else:
+		stats.text = "%s   ✦ %d%s" % [hearts, echoes, shield_tag]
+		if has_node("HUD/TopPanel"):
+			$HUD/TopPanel.offset_right = 196.0 if shield_tag != "" else 166.0
 	if env_pill and is_instance_valid(player):
 		var tags: Array[String] = []
 		if "slip_scale" in player and player.slip_scale < 0.8:
@@ -990,8 +1030,24 @@ func _return_to_main_menu() -> void:
 	get_tree().change_scene_to_file("res://moe_editable/ui/main_menu.tscn")
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not in_boss_dialogue:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		get_viewport().set_input_as_handled()
+		_advance_boss_dialogue()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		var k: int = event.keycode if event.keycode != 0 else event.physical_keycode
+		if k == KEY_SPACE or k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_E:
+			get_viewport().set_input_as_handled()
+			_advance_boss_dialogue()
+		elif k == KEY_TAB or k == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			_finish_boss_dialogue()
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
-	if has_node("CatcadeOverlay") or in_fnaf_minigame:
+	if has_node("CatcadeOverlay") or in_fnaf_minigame or in_boss_dialogue or boss_warning_timer > 0.0:
 		return
 	if event.is_action_pressed("moee_debug"):
 		debug_visible = not debug_visible
@@ -1137,6 +1193,125 @@ func _build_boss_hud() -> void:
 	boss_hp_bar.color = Color(0.96, 0.30, 0.48, 1.0)
 	boss_panel.add_child(boss_hp_bar)
 
+	# --- FRANJA DE ENTRADA "⚠ WARNING" ---
+	boss_warning_panel = Panel.new()
+	boss_warning_panel.name = "BossWarningBanner"
+	boss_warning_panel.visible = false
+	boss_warning_panel.offset_left = 0.0
+	boss_warning_panel.offset_top = 156.0
+	boss_warning_panel.offset_right = 800.0
+	boss_warning_panel.offset_bottom = 256.0
+	boss_warning_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var wsb := StyleBoxFlat.new()
+	wsb.bg_color = Color(0.24, 0.03, 0.09, 0.92)
+	wsb.border_color = Color(1.0, 0.28, 0.42, 0.98)
+	wsb.border_width_top = 3
+	wsb.border_width_bottom = 3
+	boss_warning_panel.add_theme_stylebox_override("panel", wsb)
+	$HUD.add_child(boss_warning_panel)
+
+	boss_warning_title = Label.new()
+	boss_warning_title.offset_left = 20.0
+	boss_warning_title.offset_top = 14.0
+	boss_warning_title.offset_right = 780.0
+	boss_warning_title.offset_bottom = 52.0
+	boss_warning_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_warning_title.add_theme_font_size_override("font_size", 24)
+	boss_warning_title.add_theme_color_override("font_color", Color(1.0, 0.38, 0.48, 1.0))
+	boss_warning_title.text = "⚠   WARNING  ·  PRESENCIA EN EL ALTAR   ⚠"
+	boss_warning_panel.add_child(boss_warning_title)
+
+	var wsub := Label.new()
+	wsub.offset_left = 20.0
+	wsub.offset_top = 56.0
+	wsub.offset_right = 780.0
+	wsub.offset_bottom = 84.0
+	wsub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	wsub.add_theme_font_size_override("font_size", 13)
+	wsub.add_theme_color_override("font_color", Color(0.95, 0.88, 0.96, 0.96))
+	wsub.text = "EL ECO DE LA DUDA  —  LO QUE CALLASTE DURANTE EL ASCENSO"
+	boss_warning_panel.add_child(wsub)
+
+	# --- CAJA DE CHAT INTERACTIVO ENTRE EL PROTA Y EL MINIBOSS ---
+	dialogue_panel = Panel.new()
+	dialogue_panel.name = "BossDialoguePanel"
+	dialogue_panel.visible = false
+	dialogue_panel.offset_left = 48.0
+	dialogue_panel.offset_top = 294.0
+	dialogue_panel.offset_right = 752.0
+	dialogue_panel.offset_bottom = 432.0
+	var dsb := StyleBoxFlat.new()
+	dsb.bg_color = Color(0.04, 0.06, 0.12, 0.95)
+	dsb.border_color = Color(0.66, 0.44, 0.95, 0.92)
+	dsb.set_border_width_all(2)
+	dsb.set_corner_radius_all(10)
+	dialogue_panel.add_theme_stylebox_override("panel", dsb)
+	$HUD.add_child(dialogue_panel)
+
+	var portrait_frame := Panel.new()
+	portrait_frame.position = Vector2(14, 18)
+	portrait_frame.size = Vector2(84, 84)
+	var pfb := StyleBoxFlat.new()
+	pfb.bg_color = Color(0.08, 0.12, 0.20, 1.0)
+	pfb.border_color = Color(0.45, 0.88, 1.0, 0.78)
+	pfb.set_border_width_all(1)
+	pfb.set_corner_radius_all(8)
+	portrait_frame.add_theme_stylebox_override("panel", pfb)
+	dialogue_panel.add_child(portrait_frame)
+
+	dialogue_portrait_hero = TextureRect.new()
+	dialogue_portrait_hero.position = Vector2(8, 8)
+	dialogue_portrait_hero.size = Vector2(68, 68)
+	dialogue_portrait_hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dialogue_portrait_hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var hero_tex_path := "res://moe_editable/art/nyanko_ranger_skin.png" if (GameProgressScript.skin_unlocked and GameProgressScript.skin_equipped) else "res://moe_editable/art/panda.png"
+	if ResourceLoader.exists(hero_tex_path):
+		var at := AtlasTexture.new()
+		at.atlas = load(hero_tex_path)
+		at.region = Rect2(0, 0, 64, 64) if hero_tex_path.contains("nyanko") else Rect2(0, 0, 32, 32)
+		dialogue_portrait_hero.texture = at
+	portrait_frame.add_child(dialogue_portrait_hero)
+
+	dialogue_portrait_boss = ColorRect.new()
+	dialogue_portrait_boss.position = Vector2(10, 10)
+	dialogue_portrait_boss.size = Vector2(64, 64)
+	dialogue_portrait_boss.color = Color(0.18, 0.08, 0.26, 1.0)
+	dialogue_portrait_boss.visible = false
+	portrait_frame.add_child(dialogue_portrait_boss)
+	var b_eye1 := ColorRect.new()
+	b_eye1.position = Vector2(16, 24)
+	b_eye1.size = Vector2(10, 8)
+	b_eye1.color = Color(1.0, 0.28, 0.44, 1.0)
+	dialogue_portrait_boss.add_child(b_eye1)
+	var b_eye2 := ColorRect.new()
+	b_eye2.position = Vector2(38, 24)
+	b_eye2.size = Vector2(10, 8)
+	b_eye2.color = Color(1.0, 0.28, 0.44, 1.0)
+	dialogue_portrait_boss.add_child(b_eye2)
+
+	dialogue_speaker = Label.new()
+	dialogue_speaker.position = Vector2(114, 12)
+	dialogue_speaker.size = Vector2(570, 22)
+	dialogue_speaker.add_theme_font_size_override("font_size", 13)
+	dialogue_panel.add_child(dialogue_speaker)
+
+	dialogue_text = Label.new()
+	dialogue_text.position = Vector2(114, 38)
+	dialogue_text.size = Vector2(572, 68)
+	dialogue_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue_text.add_theme_font_size_override("font_size", 12)
+	dialogue_text.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0, 0.98))
+	dialogue_panel.add_child(dialogue_text)
+
+	dialogue_hint = Label.new()
+	dialogue_hint.position = Vector2(114, 112)
+	dialogue_hint.size = Vector2(572, 18)
+	dialogue_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	dialogue_hint.add_theme_font_size_override("font_size", 10)
+	dialogue_hint.add_theme_color_override("font_color", Color(0.62, 0.80, 0.94, 0.90))
+	dialogue_hint.text = "[ESPACIO / ENTER / CLICK] Continuar   ·   [TAB] Saltar"
+	dialogue_panel.add_child(dialogue_hint)
+
 
 func _build_avalanche_hud() -> void:
 	avalanche_label = Label.new()
@@ -1150,6 +1325,110 @@ func _build_avalanche_hud() -> void:
 	avalanche_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.42, 1.0))
 	avalanche_label.text = "⚠ AVALANCHA DETRÁS DE TI · ¡CORRE AL VALLE!"
 	$HUD.add_child(avalanche_label)
+
+
+func _on_boss_intro_requested(_boss_name: String) -> void:
+	if in_boss_dialogue or boss_warning_timer > 0.0:
+		return
+	# Detener al prota y mostrar mini-entrada tipo WARNING antes del chat
+	if is_instance_valid(player):
+		player.locked = true
+		player.velocity = Vector2.ZERO
+	if is_instance_valid(shadow):
+		shadow.set_physics_process(false)
+	_play(preload("res://assets/audio/sounds/explosion.wav"))
+	if player.has_method("shake_camera"):
+		player.shake_camera(6.5, 0.9)
+	if has_node("Backdrop/Background") and $Backdrop/Background.has_method("trigger_lightning"):
+		$Backdrop/Background.trigger_lightning(0.38)
+
+	if miniboss and miniboss.intro_seen_once:
+		# En reintentos: warning cortito y vuelve al duelo sin repetir toda la charla
+		boss_warning_timer = 0.55
+	else:
+		boss_warning_timer = 1.35
+	if boss_warning_panel:
+		boss_warning_panel.visible = true
+
+
+func _begin_boss_intro_chat() -> void:
+	if miniboss and miniboss.intro_seen_once:
+		if is_instance_valid(player):
+			player.locked = false
+		miniboss.start_combat_after_intro()
+		return
+
+	var has_proof: bool = GameProgressScript.shield_found or ("shield_unlocked" in player and player.shield_unlocked) or (GameProgressScript.vestige_count() >= 6)
+	var expose_council: bool = ("decision_expose_council" in player and player.decision_expose_council)
+
+	var hero_answer := ""
+	if has_proof and expose_council:
+		hero_answer = "No subí por sus aplausos. Subí por mi familia, por Abel... y por los niños que aún dejan flores esperando la música. ¡Con el Amuleto y los registros del Abismo, la verdad bajará junto con la lluvia!"
+	elif expose_council:
+		hero_answer = "Sé que el estrado intentará mentir otra vez... pero si callo ahora, el invierno nos destruirá a todos. Aunque nadie me dé las gracias, los niños del valle merecen volver a escuchar el agua."
+	else:
+		hero_answer = "Quizás tienes razón sobre el estrado y las puertas cerradas... pero mamá y papá siguen esperando en casa. Despertaré el deshielo por ellos, sin importarme lo que grite el pueblo."
+
+	dialogue_post_victory = false
+	dialogue_lines = [
+		{"who": "boss", "name": "EL ECO DE LA DUDA", "text": "Detente antes de tocar el Altar. Mira tus manos temblando de escarcha... ¿de verdad no te detuviste a pensar por quién estás arriesgando la vida?"},
+		{"who": "boss", "name": "EL ECO DE LA DUDA", "text": "Ese pueblo allá abajo cerró sus postigos, marcó tu casa con cal y creyó cada calumnia del estrado sobre tu hermano Abel. ¿Merecen que les devuelvas la lluvia?"},
+		{"who": "hero", "name": "PANDA (TÚ)", "text": "...Escuché sus murmullos en el Abismo. No voy a mentirte: más de una vez pensé en dar la vuelta y dejar que la nieve los silenciara."},
+		{"who": "boss", "name": "EL ECO DE LA DUDA", "text": "¡Entonces hazlo! Aunque despiertes el Santuario, mañana los viejos políticos se subirán a la plaza a celebrar el milagro como suyo... y nadie recordará tu nombre."},
+		{"who": "hero", "name": "PANDA (TÚ)", "text": hero_answer},
+		{"who": "boss", "name": "EL ECO DE LA DUDA", "text": "Palabras firmes para alguien tan cansado... Veamos si tu convicción resiste cuando tus propias dudas caigan sobre ti. ¡DEMUÉSTRALO!"},
+	]
+	_open_dialogue_box()
+
+
+func _open_dialogue_box() -> void:
+	in_boss_dialogue = true
+	dialogue_idx = 0
+	if is_instance_valid(player):
+		player.locked = true
+		player.velocity = Vector2.ZERO
+	if dialogue_panel:
+		dialogue_panel.visible = true
+	_render_current_dialogue_line()
+
+
+func _render_current_dialogue_line() -> void:
+	if dialogue_idx < 0 or dialogue_idx >= dialogue_lines.size():
+		_finish_boss_dialogue()
+		return
+	var entry := dialogue_lines[dialogue_idx]
+	var is_boss: bool = (String(entry["who"]) == "boss")
+	if dialogue_speaker:
+		dialogue_speaker.text = "%s   (%d/%d)" % [String(entry["name"]), dialogue_idx + 1, dialogue_lines.size()]
+		dialogue_speaker.add_theme_color_override("font_color", Color(1.0, 0.42, 0.56, 1.0) if is_boss else Color(0.45, 0.95, 1.0, 1.0))
+	if dialogue_text:
+		dialogue_text.text = String(entry["text"])
+	if dialogue_portrait_hero:
+		dialogue_portrait_hero.visible = not is_boss
+	if dialogue_portrait_boss:
+		dialogue_portrait_boss.visible = is_boss
+	_play(preload("res://assets/audio/sounds/tap.wav"))
+
+
+func _advance_boss_dialogue() -> void:
+	dialogue_idx += 1
+	if dialogue_idx >= dialogue_lines.size():
+		_finish_boss_dialogue()
+	else:
+		_render_current_dialogue_line()
+
+
+func _finish_boss_dialogue() -> void:
+	in_boss_dialogue = false
+	if dialogue_panel:
+		dialogue_panel.visible = false
+	if is_instance_valid(player):
+		player.locked = false
+	if not dialogue_post_victory:
+		if is_instance_valid(miniboss):
+			miniboss.start_combat_after_intro()
+	else:
+		_show_note("★ El Altar está libre · Toca el Santuario para desatar el deshielo.", 4.6)
 
 
 func _on_boss_awakened(boss_name: String, taunt: String) -> void:
@@ -1184,7 +1463,12 @@ func _on_boss_defeated() -> void:
 	_play(preload("res://moe_editable/audio/power_up.wav"))
 	if player.has_method("shake_camera"):
 		player.shake_camera(6.5, 0.45)
-	_show_note("★ Duda vencida: «...los niños en las ventanas aún esperan el canto.» ¡Toca el Santuario!", 5.2)
+	dialogue_post_victory = true
+	dialogue_lines = [
+		{"who": "boss", "name": "EL ECO DE LA DUDA", "text": "...Así que incluso frente a tu propio rencor eliges tocar la última cuerda. El Altar es tuyo... pero escucha el crujido bajo la nieve: en cuanto rompas el hielo, la montaña entera se desplomará tras de ti."},
+		{"who": "hero", "name": "PANDA (TÚ)", "text": "Que caiga la nieve. Correré hasta el valle... ¡por Abel y por todos los que esperan la lluvia!"},
+	]
+	_open_dialogue_box()
 
 
 func _update_escape_hazards(delta: float) -> void:

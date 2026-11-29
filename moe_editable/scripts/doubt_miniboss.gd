@@ -3,16 +3,16 @@ class_name DoubtMiniboss
 extends Node2D
 ## Miniboss del Nivel 03: "EL ECO DE LA DUDA".
 ## Encarna los temores del protagonista sobre si vale la pena salvar a un pueblo
-## ingrato que cerró sus puertas y se deja engañar por los políticos del estrado.
-## Combate en 3 fases: lanza Dardos de Duda, hace Barridos de Rencor telegrafiados
-## y queda Vulnerable al descender (pisa encima o golpea con Dash para romper su duda).
+## ingrato. Incluye fase INTRO_WAIT para la entrada WARNING + diálogo con el prota,
+## barreras espectrales en la arena y combate en 3 fases.
 
+signal boss_intro_requested(boss_name: String)
 signal boss_awakened(boss_name: String, taunt: String)
 signal boss_taunted(taunt: String, hp: int, max_hp: int)
 signal boss_damaged(hp: int, max_hp: int)
 signal boss_defeated()
 
-enum State { DORMANT, HOVER_CAST, SWEEP_TELEGRAPH, SWEEP_DASH, VULNERABLE, HURT_RECOIL, DEFEATED }
+enum State { DORMANT, INTRO_WAIT, HOVER_CAST, SWEEP_TELEGRAPH, SWEEP_DASH, VULNERABLE, HURT_RECOIL, DEFEATED }
 
 const PHASE_TAUNTS := {
 	3: "«¿De verdad vale la pena salvar a un pueblo que cerró sus puertas y marcó tu casa con cal?»",
@@ -21,8 +21,8 @@ const PHASE_TAUNTS := {
 }
 
 @export var max_hp := 3
-@export var arena_left_x := 3660.0
-@export var arena_right_x := 4180.0
+@export var arena_left_x := 3680.0
+@export var arena_right_x := 4240.0
 @export var arena_floor_y := 176.0
 @export var trigger_distance := 280.0
 
@@ -35,6 +35,8 @@ var clock := 0.0
 var attack_cycle := 0
 var sweep_dir := -1.0
 var sweep_y := 148.0
+var arena_locked := false
+var intro_seen_once := false
 var projectiles: Array[Dictionary] = [] # {pos, vel, life}
 
 
@@ -48,11 +50,24 @@ func reset_boss() -> void:
 		return
 	hp = max_hp
 	state = State.DORMANT
+	arena_locked = false
 	global_position = home_pos
 	projectiles.clear()
 	state_timer = 0.0
 	attack_cycle = 0
 	queue_redraw()
+
+
+func start_combat_after_intro() -> void:
+	if state == State.DEFEATED:
+		return
+	intro_seen_once = true
+	arena_locked = true
+	state = State.HOVER_CAST
+	state_timer = 1.05
+	attack_cycle = 0
+	var line := String(PHASE_TAUNTS.get(hp, PHASE_TAUNTS[3]))
+	boss_awakened.emit("EL ECO DE LA DUDA", line)
 
 
 func _physics_process(delta: float) -> void:
@@ -66,19 +81,38 @@ func _physics_process(delta: float) -> void:
 	clock += delta
 	_update_projectiles(delta)
 
-	if not is_instance_valid(target) or target.locked:
+	if not is_instance_valid(target):
 		queue_redraw()
 		return
+
+	# Durante la entrada WARNING + diálogo, el jefe flota imponente frente al prota
+	if state == State.INTRO_WAIT:
+		global_position = home_pos + Vector2(0.0, sin(clock * 3.0) * 6.0)
+		queue_redraw()
+		return
+
+	if target.locked:
+		queue_redraw()
+		return
+
+	# Mantener al jugador dentro de la arena mientras el duelo está activo
+	if arena_locked and state != State.DORMANT:
+		if target.global_position.x < arena_left_x + 14.0:
+			target.global_position.x = arena_left_x + 14.0
+			target.velocity.x = maxf(0.0, target.velocity.x)
+		elif target.global_position.x > arena_right_x - 14.0:
+			target.global_position.x = arena_right_x - 14.0
+			target.velocity.x = minf(0.0, target.velocity.x)
 
 	match state:
 		State.DORMANT:
 			global_position = home_pos + Vector2(0.0, sin(clock * 2.4) * 7.0)
-			if target.global_position.x >= arena_left_x + 40.0 and global_position.distance_to(target.global_position) <= trigger_distance + 120.0:
-				_awaken()
+			if target.global_position.x >= arena_left_x + 56.0 and global_position.distance_to(target.global_position) <= trigger_distance + 130.0:
+				_trigger_intro_or_combat()
 
 		State.HOVER_CAST:
 			state_timer -= delta
-			var desired_x := clampf(target.global_position.x + sin(clock * 2.2) * 115.0, arena_left_x + 50.0, arena_right_x - 50.0)
+			var desired_x := clampf(target.global_position.x + sin(clock * 2.2) * 115.0, arena_left_x + 52.0, arena_right_x - 52.0)
 			var desired_y := arena_floor_y - 102.0 + sin(clock * 3.8) * 14.0
 			global_position = global_position.lerp(Vector2(desired_x, desired_y), clampf(delta * 4.5, 0.0, 1.0))
 			if state_timer <= 0.0:
@@ -92,7 +126,7 @@ func _physics_process(delta: float) -> void:
 
 		State.SWEEP_TELEGRAPH:
 			state_timer -= delta
-			var edge_x := arena_right_x - 36.0 if sweep_dir < 0.0 else arena_left_x + 36.0
+			var edge_x := arena_right_x - 38.0 if sweep_dir < 0.0 else arena_left_x + 38.0
 			global_position = global_position.lerp(Vector2(edge_x, sweep_y), clampf(delta * 8.0, 0.0, 1.0))
 			if state_timer <= 0.0:
 				state = State.SWEEP_DASH
@@ -100,11 +134,11 @@ func _physics_process(delta: float) -> void:
 
 		State.SWEEP_DASH:
 			state_timer -= delta
-			var dash_spd := 360.0 + float(max_hp - hp) * 45.0
+			var dash_spd := 345.0 + float(max_hp - hp) * 42.0
 			global_position.x += sweep_dir * dash_spd * delta
 			_check_body_collision()
 			if state_timer <= 0.0 or global_position.x <= arena_left_x + 28.0 or global_position.x >= arena_right_x - 28.0:
-				global_position.x = clampf(global_position.x, arena_left_x + 36.0, arena_right_x - 36.0)
+				global_position.x = clampf(global_position.x, arena_left_x + 38.0, arena_right_x - 38.0)
 				_enter_vulnerable()
 
 		State.VULNERABLE:
@@ -125,12 +159,17 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 
+func _trigger_intro_or_combat() -> void:
+	arena_locked = true
+	if boss_intro_requested.get_connections().size() > 0:
+		state = State.INTRO_WAIT
+		boss_intro_requested.emit("EL ECO DE LA DUDA")
+	else:
+		start_combat_after_intro()
+
+
 func _awaken() -> void:
-	state = State.HOVER_CAST
-	state_timer = 1.25
-	attack_cycle = 0
-	var line := String(PHASE_TAUNTS.get(hp, PHASE_TAUNTS[3]))
-	boss_awakened.emit("EL ECO DE LA DUDA", line)
+	start_combat_after_intro()
 
 
 func _fire_doubt_orbs() -> void:
@@ -138,8 +177,8 @@ func _fire_doubt_orbs() -> void:
 		return
 	var p_center := target.global_position + Vector2(0, -18)
 	var base_dir := (p_center - global_position).normalized()
-	var orb_speed := 185.0 + float(max_hp - hp) * 24.0
-	var angles: Array[float] = [-0.26, 0.0, 0.26] if hp >= 2 else [-0.40, -0.16, 0.16, 0.40]
+	var orb_speed := 180.0 + float(max_hp - hp) * 22.0
+	var angles: PackedFloat32Array = PackedFloat32Array([-0.26, 0.0, 0.26]) if hp >= 2 else PackedFloat32Array([-0.40, -0.15, 0.15, 0.40])
 	for ang in angles:
 		projectiles.append({
 			"pos": global_position + Vector2(0, 8),
@@ -160,7 +199,7 @@ func _begin_sweep_telegraph() -> void:
 
 func _enter_vulnerable() -> void:
 	state = State.VULNERABLE
-	state_timer = 3.1
+	state_timer = 3.2
 
 
 func _update_projectiles(delta: float) -> void:
@@ -190,8 +229,8 @@ func _check_vulnerable_hit() -> void:
 	if not is_instance_valid(target) or target.locked:
 		return
 	var p_center := target.global_position + Vector2(0, -18)
-	if global_position.distance_to(p_center) < 34.0:
-		var is_stomp: bool = target.velocity.y > 45.0 and target.global_position.y < global_position.y + 4.0
+	if global_position.distance_to(p_center) < 38.0:
+		var is_stomp: bool = target.velocity.y > 35.0 and target.global_position.y < global_position.y + 8.0
 		var is_dash: bool = ("dash_time" in target and float(target.dash_time) > 0.0)
 		if is_stomp or is_dash:
 			if is_stomp:
@@ -211,6 +250,7 @@ func take_boss_hit() -> void:
 	boss_damaged.emit(hp, max_hp)
 	if hp <= 0:
 		state = State.DEFEATED
+		arena_locked = false
 		boss_defeated.emit()
 		queue_redraw()
 		return
@@ -224,14 +264,23 @@ func _draw() -> void:
 	if state == State.DEFEATED:
 		return
 
-	# Dibujar línea de telegrafiado del Barrido de Rencor
+	# Barreras espectrales a ambos lados de la arena durante el enfrentamiento
+	if arena_locked and not Engine.is_editor_hint():
+		var wall_col := Color(0.86, 0.24, 0.46, 0.42 + 0.16 * sin(clock * 7.0))
+		for bx in [arena_left_x, arena_right_x]:
+			var top_l := to_local(Vector2(bx, arena_floor_y - 210.0))
+			var bot_l := to_local(Vector2(bx, arena_floor_y))
+			draw_line(top_l, bot_l, wall_col, 4.0)
+			draw_line(top_l, bot_l, Color(1.0, 0.72, 0.82, 0.65), 1.5)
+
+	# Línea de telegrafiado del Barrido de Rencor
 	if state == State.SWEEP_TELEGRAPH:
 		var left_local := to_local(Vector2(arena_left_x + 20.0, sweep_y))
 		var right_local := to_local(Vector2(arena_right_x - 20.0, sweep_y))
 		var pulse := 0.45 + 0.45 * absf(sin(clock * 18.0))
 		draw_line(left_local, right_local, Color(1.0, 0.25, 0.36, pulse), 4.0)
 
-	# Dibujar proyectiles de Duda en coordenadas locales
+	# Proyectiles de Duda
 	for pr in projectiles:
 		var lp := to_local(pr["pos"] as Vector2)
 		draw_circle(lp, 9.0, Color(0.75, 0.20, 0.48, 0.32))
@@ -247,7 +296,6 @@ func _draw() -> void:
 	var core_col := Color(1.0, 0.90, 0.42, 1.0) if is_vuln else Color(1.0, 0.30, 0.46, 0.96)
 
 	draw_circle(Vector2(0, bob), 30.0 if is_vuln else 26.0, aura_col)
-	# Manto sombrío en forma de silueta de arpa rota
 	draw_colored_polygon(
 		PackedVector2Array([
 			Vector2(-20, 22 + bob), Vector2(-14, -18 + bob), Vector2(0, -30 + bob),
@@ -256,15 +304,12 @@ func _draw() -> void:
 		]),
 		cloak_col
 	)
-	# Cuerdas rotas doradas alrededor
 	for s in [-1.0, 1.0]:
 		draw_line(Vector2(s * 12.0, -14.0 + bob), Vector2(s * 22.0, 8.0 + bob), Color(0.95, 0.78, 0.36, 0.72), 1.4)
-	# Ojos / máscara espectral
 	draw_rect(Rect2(-8, -10 + bob, 5, 4), core_col)
 	draw_rect(Rect2(3, -10 + bob, 5, 4), core_col)
 
 	if is_vuln:
-		# Indicador visual claro de vulnerabilidad (pisa encima o golpea con Dash)
 		var arrow_y := -42.0 + sin(clock * 10.0) * 4.0
 		draw_colored_polygon(
 			PackedVector2Array([Vector2(-7, arrow_y - 6), Vector2(7, arrow_y - 6), Vector2(0, arrow_y + 4)]),

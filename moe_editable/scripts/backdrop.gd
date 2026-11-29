@@ -55,7 +55,7 @@ func _draw() -> void:
 	var moon_pos := Vector2(648, 78)
 	var moon_radius := 28.0
 	var moon_col := Color("d6f0f5")
-	var mtn_cols: Array[Color] = [Color("274460"), Color("325872"), Color("1e3d56")]
+	var mtn_cols: PackedColorArray = PackedColorArray([Color("274460"), Color("325872"), Color("1e3d56")])
 	var snow_cap := Color("b4d0df")
 	var star_visibility := 0.55
 
@@ -67,7 +67,7 @@ func _draw() -> void:
 			moon_pos = Vector2(620, 74)
 			moon_radius = 34.0
 			moon_col = Color("e8f6ff")
-			mtn_cols = [Color("142442"), Color("1c3354"), Color("10223c")]
+			mtn_cols = PackedColorArray([Color("142442"), Color("1c3354"), Color("10223c")])
 			snow_cap = Color("a2c8e8")
 			star_visibility = 1.0
 		"avalanche_escape":
@@ -77,7 +77,7 @@ func _draw() -> void:
 			moon_pos = Vector2(664, 152)
 			moon_radius = 44.0
 			moon_col = Color("ffe09e")
-			mtn_cols = [Color("2a223d"), Color("3a2f4f"), Color("221c33")]
+			mtn_cols = PackedColorArray([Color("2a223d"), Color("3a2f4f"), Color("221c33")])
 			snow_cap = Color("f0c4a8")
 			star_visibility = 0.35
 
