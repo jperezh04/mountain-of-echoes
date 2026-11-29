@@ -34,6 +34,26 @@ var base_visual_pos: Vector2 = Vector2.ZERO
 var glow_light: PointLight2D = null
 var visual_root: Node2D = null
 
+static var _shared_radial_tex: ImageTexture = null
+
+
+static func _get_shared_radial_tex() -> ImageTexture:
+	if _shared_radial_tex != null:
+		return _shared_radial_tex
+	var sz := 64
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var half := float(sz) * 0.5
+	for y in range(sz):
+		for x in range(sz):
+			var dx := (float(x) + 0.5 - half) / half
+			var dy := (float(y) + 0.5 - half) / half
+			var d := sqrt(dx * dx + dy * dy)
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			a = a * a
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+	_shared_radial_tex = ImageTexture.create_from_image(img)
+	return _shared_radial_tex
+
 
 func _ready() -> void:
 	glitch_phase = randf() * 10.0
@@ -58,64 +78,51 @@ func _create_default_light_if_needed() -> void:
 func _configure_light_appearance() -> void:
 	if not glow_light:
 		return
-	var grad := Gradient.new()
-	grad.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-	var c_mid := Color(0.75, 0.58, 1.0, 0.55)
-	var scale_val := 0.55
+	var c_mid := Color(0.78, 0.64, 1.0, 1.0)
+	var scale_val := 0.95
 	var energy_val := 0.85
 
 	match kind:
 		"soul_lantern":
-			c_mid = Color(1.0, 0.78, 0.42, 0.72) if activated else Color(0.48, 0.58, 0.85, 0.35)
-			scale_val = 0.92 if activated else 0.32
-			energy_val = 1.25 if activated else 0.42
+			c_mid = Color(1.0, 0.82, 0.48, 1.0) if activated else Color(0.55, 0.66, 0.92, 1.0)
+			scale_val = 1.65 if activated else 0.68
+			energy_val = 1.25 if activated else 0.45
 		"memory_rune":
-			c_mid = Color(0.76, 0.52, 1.0, 0.75)
-			scale_val = 0.68 if not activated else 0.28
+			c_mid = Color(0.80, 0.58, 1.0, 1.0)
+			scale_val = 1.25 if not activated else 0.55
 			energy_val = 1.10 if not activated else 0.35
 		"permanent_shield":
-			c_mid = Color(0.42, 0.90, 1.0, 0.80)
-			scale_val = 0.65
+			c_mid = Color(0.46, 0.92, 1.0, 1.0)
+			scale_val = 1.20
 			energy_val = 1.15
 		"light_boost", "stamina_tonic":
-			c_mid = Color(0.48, 0.95, 0.88, 0.72)
-			scale_val = 0.56
+			c_mid = Color(0.52, 0.96, 0.90, 1.0)
+			scale_val = 1.05
 			energy_val = 0.95
 		"mini_buff_ember":
-			c_mid = Color(1.0, 0.72, 0.28, 0.78)
-			scale_val = 0.58
+			c_mid = Color(1.0, 0.74, 0.34, 1.0)
+			scale_val = 1.08
 			energy_val = 1.05
 		"rancor_trap":
-			# Luce casi idéntico a una reliquia/runa buena desde lejos en la niebla
-			c_mid = Color(0.78, 0.56, 0.98, 0.72)
-			scale_val = 0.56
+			c_mid = Color(0.82, 0.60, 1.0, 1.0)
+			scale_val = 1.05
 			energy_val = 0.95
 		"echo_bell":
-			c_mid = Color(0.55, 0.85, 1.0, 0.65)
-			scale_val = 0.48
+			c_mid = Color(0.60, 0.88, 1.0, 1.0)
+			scale_val = 0.92
 			energy_val = 0.80
 		"echo_orb":
-			c_mid = Color(0.55, 0.92, 1.0, 0.65)
-			scale_val = 0.38
+			c_mid = Color(0.60, 0.94, 1.0, 1.0)
+			scale_val = 0.75
 			energy_val = 0.75
 		"ascent_exit":
-			c_mid = Color(0.72, 0.88, 1.0, 0.80)
-			scale_val = 1.05
+			c_mid = Color(0.76, 0.90, 1.0, 1.0)
+			scale_val = 1.90
 			energy_val = 1.15
 
-	grad.colors = PackedColorArray([
-		Color(1.0, 0.98, 0.95, 1.0),
-		c_mid,
-		Color(0.0, 0.0, 0.0, 0.0)
-	])
-	var tex := GradientTexture2D.new()
-	tex.width = 128
-	tex.height = 128
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(0.5, 0.0)
-	tex.gradient = grad
-	glow_light.texture = tex
+	if glow_light.texture == null:
+		glow_light.texture = _get_shared_radial_tex()
+	glow_light.color = c_mid
 	glow_light.texture_scale = scale_val
 	glow_light.energy = energy_val
 

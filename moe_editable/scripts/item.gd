@@ -9,7 +9,7 @@ func _ready() -> void:
 	initial_pos_y = position.y
 	time_offset = randf_range(0.0, 6.28)
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if kind in ["rune", "echo"] and not activated:
 		var time := Time.get_ticks_msec() / 1000.0 + time_offset
 		position.y = initial_pos_y + sin(time * 3.5) * 3.0

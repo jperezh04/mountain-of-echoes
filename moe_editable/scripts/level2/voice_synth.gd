@@ -271,7 +271,7 @@ static func make_crt_static_burst(duration: float = 0.78) -> AudioStreamWAV:
 		var white := (float(lfsr % 2000) / 1000.0) - 1.0
 		var hum := sin(t * TAU * 60.0) * 0.18 + sin(t * TAU * 180.0) * 0.08
 		var burst_env := clampf(prog / 0.04, 0.0, 1.0) * clampf((1.0 - prog) / 0.14, 0.0, 1.0)
-		var crackle := 1.0 if ((i / 180) % 7) != 0 else 0.35
+		var crackle := 1.0 if (int(floorf(float(i) / 180.0)) % 7) != 0 else 0.35
 		var raw: float = (white * 0.52 * crackle + hum) * burst_env
 		buf[i] = clampf(floorf(raw * 12.0) / 12.0, -0.85, 0.85)
 	return _pack_pcm16(buf)

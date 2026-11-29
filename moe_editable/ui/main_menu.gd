@@ -212,11 +212,11 @@ func _style_button(btn: Button, bg: Color, border: Color, hover_bg: Color, hover
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
-func _add_label(parent: Node, text: String, pos: Vector2, size: Vector2, font: Font, fsize: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+func _add_label(parent: Node, text: String, pos: Vector2, rect_size: Vector2, font: Font, fsize: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var lbl := Label.new()
 	lbl.text = text
 	lbl.position = pos
-	lbl.size = size
+	lbl.size = rect_size
 	lbl.horizontal_alignment = align
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if font:

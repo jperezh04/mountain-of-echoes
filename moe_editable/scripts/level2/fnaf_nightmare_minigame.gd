@@ -435,7 +435,7 @@ func _draw() -> void:
 	for i in range(steps + 1):
 		var a := base_ang - half_rad + (half_rad * 2.0) * (float(i) / float(steps))
 		cone_pts.append((p_pos + Vector2.from_angle(a) * flashlight_range).snapped(Vector2(4, 4)))
-	var flicker := 1.0 if int(Time.get_ticks_msec() / 90) % 7 != 0 else 0.45
+	var flicker := 1.0 if int(floorf(float(Time.get_ticks_msec()) / 90.0)) % 7 != 0 else 0.45
 	draw_colored_polygon(cone_pts, Color(0.95, 0.88, 0.55, 0.16 * flicker))
 
 	# Onda cuadrada/octagonal 8-bit del pulso [ESPACIO]
@@ -483,7 +483,7 @@ func _draw_crt_overlay() -> void:
 		return
 	# Mini pausa de estática CRT a pantalla completa (estilo transición FNaF 2)
 	if intro_static_timer > 0.0:
-		var tick := int(Time.get_ticks_msec() / 28)
+		var tick := int(floorf(float(Time.get_ticks_msec()) / 28.0))
 		crt_canvas.draw_rect(Rect2(0, 0, 640, 360), Color(0.05, 0.05, 0.07, 1.0), true)
 		var seed_v := (tick * 1103515245 + 12345) & 0x7fffffff
 		for row in range(0, 360, 6):
@@ -508,5 +508,5 @@ func _draw_crt_overlay() -> void:
 	# Barras de interferencia Atari
 	if static_glitch_alpha > 0.02:
 		for i in range(12):
-			var ry := fposmod(float(i * 43 + Time.get_ticks_msec() / 8), 360.0)
+			var ry := fposmod(float(i * 43) + float(Time.get_ticks_msec()) * 0.125, 360.0)
 			crt_canvas.draw_rect(Rect2(0, ry, 640, 3.0), Color(0.85, 0.78, 0.95, static_glitch_alpha * 0.25), true)

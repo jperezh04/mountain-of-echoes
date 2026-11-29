@@ -1145,7 +1145,7 @@ func _finish() -> void:
 	win_label.add_theme_font_size_override("font_size", 13)
 	win_panel.show()
 	win_label.text = "%s\n\n%s\n\nTiempo %02d:%02d  ·  Runas %d/%d  ·  Vestigios %d  ·  Estilo: %s\n[R] Volver a ascender   ·   [Q] Menú Principal" % [
-		ending_header, ending_story, int(elapsed) / 60, int(elapsed) % 60, runes, maxi(1, total_runes), GameProgressScript.vestige_count(), telemetry.current_profile
+		ending_header, ending_story, int(floorf(elapsed / 60.0)), int(elapsed) % 60, runes, maxi(1, total_runes), GameProgressScript.vestige_count(), telemetry.current_profile
 	]
 	_play(preload("res://moe_editable/audio/power_up.wav"))
 

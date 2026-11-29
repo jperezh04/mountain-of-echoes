@@ -241,7 +241,9 @@ static func dominant_habit() -> String:
 static func format_time(seconds: float) -> String:
 	if seconds <= 0.0:
 		return "--:--"
-	return "%02d:%02d" % [int(seconds) / 60, int(seconds) % 60]
+	var mins := int(floorf(seconds / 60.0))
+	var secs := int(seconds) % 60
+	return "%02d:%02d" % [mins, secs]
 
 
 # ---------------------------------------------------------------------------

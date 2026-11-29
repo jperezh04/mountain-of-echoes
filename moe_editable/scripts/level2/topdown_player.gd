@@ -68,22 +68,20 @@ func _ready() -> void:
 func _setup_light_texture() -> void:
 	if not lantern_light:
 		return
-	var grad := Gradient.new()
-	grad.offsets = PackedFloat32Array([0.0, 0.45, 0.78, 1.0])
-	grad.colors = PackedColorArray([
-		Color(1.0, 0.95, 0.86, 1.0),
-		Color(0.88, 0.80, 0.96, 0.68),
-		Color(0.45, 0.38, 0.68, 0.22),
-		Color(0.0, 0.0, 0.0, 0.0)
-	])
-	var tex := GradientTexture2D.new()
-	tex.width = 256
-	tex.height = 256
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(0.5, 0.0)
-	tex.gradient = grad
-	lantern_light.texture = tex
+	var sz := 128
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var half := float(sz) * 0.5
+	for y in range(sz):
+		for x in range(sz):
+			var dx := (float(x) + 0.5 - half) / half
+			var dy := (float(y) + 0.5 - half) / half
+			var d := clampf(sqrt(dx * dx + dy * dy), 0.0, 1.0)
+			var a := pow(1.0 - d, 1.8)
+			var col := Color(1.0, 0.95, 0.86, a).lerp(Color(0.55, 0.48, 0.78, a), clampf(d * 1.15, 0.0, 1.0))
+			col.a = a
+			img.set_pixel(x, y, col)
+	lantern_light.texture = ImageTexture.create_from_image(img)
+	lantern_light.texture_scale = 2.0
 	lantern_light.energy = 1.25
 	lantern_light.blend_mode = Light2D.BLEND_MODE_ADD
 
@@ -382,7 +380,7 @@ func _update_light(_delta: float) -> void:
 	var base_e := 0.55 if is_stealth_hidden else (1.42 if mini_buff_timer > 0.0 else 1.22)
 	if stalk_flicker_timer > 0.0:
 		# Parpadeo inquietante tipo FNaF cuando la Sombra se reubica cerca
-		base_e *= 0.25 if int(Time.get_ticks_msec() / 55) % 2 == 0 else 1.15
+		base_e *= 0.25 if int(floorf(float(Time.get_ticks_msec()) / 55.0)) % 2 == 0 else 1.15
 	elif panic_timer > 0.0:
 		base_e *= 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.03)
 	lantern_light.energy = base_e
