@@ -13,7 +13,8 @@ config_version=5
 config/name="MountainOfEchoes"
 run/main_scene="res://moe_editable/ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
+config/windows_native_icon="res://icon.ico"
 
 [display]
 
