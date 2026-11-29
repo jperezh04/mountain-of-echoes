@@ -335,6 +335,32 @@ func _show_intro_banner() -> void:
 		return
 	GameProgressScript.intro_seen[level_number] = true
 
+	# Micro-prólogo breve al empezar el Nivel 01 por primera vez (contexto inmediato sin saturar)
+	if level_number == 1 and DisplayServer.get_name() != "headless":
+		var pro := ColorRect.new()
+		pro.name = "PrologueCard"
+		pro.set_anchors_preset(Control.PRESET_FULL_RECT)
+		pro.color = Color(0.02, 0.04, 0.08, 0.94)
+		pro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		$HUD.add_child(pro)
+
+		var plbl := Label.new()
+		plbl.offset_left = 90.0
+		plbl.offset_top = 164.0
+		plbl.offset_right = 710.0
+		plbl.offset_bottom = 290.0
+		plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		plbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		plbl.add_theme_font_size_override("font_size", 15)
+		plbl.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0, 1.0))
+		plbl.text = "Tres lunas sin lluvia. El Consejo señaló a mi hermano Abel cuando no volvió de la montaña.\n\nHoy subo con lo que quedó de su arpa para descubrir la verdad… y despertar la cumbre."
+		pro.add_child(plbl)
+
+		var ptw := create_tween()
+		ptw.tween_interval(3.2)
+		ptw.tween_property(pro, "modulate:a", 0.0, 0.85)
+		ptw.tween_callback(pro.queue_free)
+
 	intro_banner = Panel.new()
 	intro_banner.name = "IntroBanner"
 	intro_banner.offset_left = 170.0
@@ -1110,16 +1136,15 @@ func _finish() -> void:
 	var ending_story := ""
 	if expose_council and has_abel_proof:
 		ending_id = 1
-		ending_header = "★ FINAL VERDADERO (1/3): EL DESHIELO Y LAS COMPUERTAS ABIERTAS"
+		ending_header = "★ FINAL FELIZ (1/3): EL AMANECER DEL VALLE"
 		ending_story = (
 			"La última cuerda suena en el Santuario y la lluvia rompe el silencio de la cima. "
 			+ "Abajo, los niños son los primeros en salir a la plaza y seguir el eco del amuleto hasta las cisternas selladas.\n"
-			+ "Las llaves y registros hallados en el abismo dejan en silencio al antiguo estrado: sus engaños caen frente a todo el valle. "
-			+ "Desde la ladera, Abel contempla por fin a un pueblo agradecido que aprende de sus niños a no olvidar jamás a la montaña."
+			+ "Las llaves y registros hallados en el abismo dejan en silencio al viejo estrado: el nombre de Abel queda limpio frente a todo el valle."
 		)
 	elif not expose_council and rancor_cnt >= 2:
 		ending_id = 3
-		ending_header = "🌑 FINAL SOMBRÍO (3/3): EL SILENCIO DE LA ESCARCHA"
+		ending_header = "🌑 FINAL SOMBRÍO (3/3): EL SILENCIO DEL INVIERNO"
 		ending_story = (
 			"El hielo cede sobre la cumbre y el agua baja turbia hacia los tejados, pero decidiste guardar el canto solo para tu hogar.\n"
 			+ "Las puertas que se cerraron a tu paso siguen cerradas. Te alejas con los tuyos bajo la tormenta mientras el valle "
@@ -1374,12 +1399,12 @@ func _begin_boss_intro_chat() -> void:
 
 	dialogue_post_victory = false
 	dialogue_lines = [
-		{"who": "boss", "name": "EL ECO DE LA DUDA", "text": "Detente antes de tocar el Altar. Mira tus manos temblando de escarcha... ¿de verdad no te detuviste a pensar por quién estás arriesgando la vida?"},
-		{"who": "boss", "name": "EL ECO DE LA DUDA", "text": "Ese pueblo allá abajo cerró sus postigos, marcó tu casa con cal y creyó cada calumnia del estrado sobre tu hermano Abel. ¿Merecen que les devuelvas la lluvia?"},
-		{"who": "hero", "name": "PANDA (TÚ)", "text": "...Escuché sus murmullos en el Abismo. No voy a mentirte: más de una vez pensé en dar la vuelta y dejar que la nieve los silenciara."},
-		{"who": "boss", "name": "EL ECO DE LA DUDA", "text": "¡Entonces hazlo! Aunque despiertes el Santuario, mañana los viejos políticos se subirán a la plaza a celebrar el milagro como suyo... y nadie recordará tu nombre."},
+		{"who": "boss", "name": "EL ECO DE LA DUDA", "text": "Detente antes de tocar el Altar. Estás agotado y aún así sigues subiendo... ¿de verdad no te detuviste a pensar por quién arriesgas la vida?"},
+		{"who": "boss", "name": "EL ECO DE LA DUDA", "text": "Ese pueblo allá abajo cerró sus puertas, marcó tu casa con cal y creyó cada mentira del estrado cuando tu hermano Abel desapareció aquí arriba. ¿Merecen que les devuelvas la lluvia?"},
+		{"who": "hero", "name": "PANDA (TÚ)", "text": "...Escuché sus murmullos en el Abismo y vi dónde quedó el amuleto de Abel. No voy a mentirte: más de una vez pensé en dar la vuelta y dejarlos solos."},
+		{"who": "boss", "name": "EL ECO DE LA DUDA", "text": "¡Entonces hazlo! Aunque despiertes el Santuario, mañana los viejos políticos se subirán a la plaza a celebrar el milagro como suyo... y nadie recordará lo que le hicieron a tu hermano."},
 		{"who": "hero", "name": "PANDA (TÚ)", "text": hero_answer},
-		{"who": "boss", "name": "EL ECO DE LA DUDA", "text": "Palabras firmes para alguien tan cansado... Veamos si tu convicción resiste cuando tus propias dudas caigan sobre ti. ¡DEMUÉSTRALO!"},
+		{"who": "boss", "name": "EL ECO DE LA DUDA", "text": "Palabras firmes para alguien que carga tanto rencor... Veamos si tu convicción resiste cuando tus propias dudas caigan sobre ti. ¡DEMUÉSTRALO!"},
 	]
 	_open_dialogue_box()
 

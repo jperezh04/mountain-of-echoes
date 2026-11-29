@@ -170,21 +170,21 @@ func _refresh_ending_texts() -> void:
 			lbl_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45, 1.0))
 			lbl_body.text = (
 				"Al bajar de la montaña, el sol rompe por fin el invierno y las acequias rebosan agua limpia. "
-				+ "Las pruebas del amuleto silenciaron al viejo estrado; abajo, los niños corren celebrando por la plaza y un nuevo futuro comienza para el pueblo."
+				+ "Las pruebas del amuleto de Abel silenciaron al viejo estrado y limpiaron su nombre; abajo, los niños celebran en la plaza un futuro distinto."
 			)
 		2:
 			lbl_title.text = "⚖ FINAL MALO / POLÍTICO (2/3) — LA NOCHE DE LOS APLAUSOS AJENOS"
 			lbl_title.add_theme_color_override("font_color", Color(0.76, 0.70, 1.0, 1.0))
 			lbl_body.text = (
-				"Llegas al valle bajo la noche. El agua volvió a correr y el pueblo se salvó en parte, "
-				+ "pero en la plaza iluminada todos aplauden a los viejos políticos que se atribuyeron el milagro. Nadie mira hacia la colina donde esperas solo."
+				"Llegas al valle bajo la noche. El agua volvió y el pueblo se salvó en parte, "
+				+ "pero en la plaza iluminada todos aplauden a los viejos políticos que se atribuyeron el milagro. Solo dos niños, apartados de la multitud, miran en silencio hacia tu colina."
 			)
 		_:
-			lbl_title.text = "🌑 FINAL SOMBRÍO (3/3) — EL SILENCIO DE LA ESCARCHA"
+			lbl_title.text = "🌑 FINAL SOMBRÍO (3/3) — EL SILENCIO DEL INVIERNO"
 			lbl_title.add_theme_color_override("font_color", Color(0.65, 0.76, 0.90, 1.0))
 			lbl_body.text = (
 				"La lluvia cae helada sobre un pueblo nocturno de puertas cerradas mientras los del estrado gritan sus decretos. "
-				+ "Solo la pequeña ventana de tu hogar brilla cálida al pie de la ladera: salvaste a los tuyos, pero el valle sigue dividido."
+				+ "Solo la pequeña ventana de tu hogar brilla cálida al pie de la ladera: salvaste a los tuyos, pero la verdad sobre Abel queda enterrada."
 			)
 
 	lbl_stats.text = "◆ Runas %d/%d  ·  ✦ Vestigios %d/%d  ·  Final %d/3" % [
@@ -389,6 +389,19 @@ func _draw_night_political_epilogue(is_somber: bool) -> void:
 		# Brazos arriba aplaudiendo al estrado
 		draw_rect(Rect2(cx - 5, cy - 11, 2, 6), Color("3c445c"))
 		draw_rect(Rect2(cx + 4, cy - 11, 2, 6), Color("3c445c"))
+
+	# Dos niños apartados de la multitud mirando callados hacia la colina del Panda (semilla de esperanza)
+	if not is_somber:
+		for k in range(2):
+			var kx := 178.0 + float(k) * 16.0
+			var ky := 222.0
+			draw_rect(Rect2(kx - 2, ky - 9, 4, 4), Color("e6c8a8"))
+			draw_rect(Rect2(kx - 2, ky - 5, 5, 5), Color("4aa0d8") if k == 0 else Color("e0b852"))
+			draw_rect(Rect2(kx - 2, ky, 2, 3), Color("181c28"))
+			draw_rect(Rect2(kx + 1, ky, 2, 3), Color("181c28"))
+			# Pequeña flor blanca en la mano de uno de ellos
+			if k == 0:
+				draw_rect(Rect2(kx - 4, ky - 6, 2, 2), Color("fffef0"))
 
 	# 5. Llovizna nocturna ligera
 	for rd in rain_drops:

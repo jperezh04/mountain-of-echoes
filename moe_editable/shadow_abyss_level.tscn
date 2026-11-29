@@ -78,7 +78,7 @@ collision_mask = 2
 script = ExtResource("5_e02qg")
 kind = "memory_rune"
 rune_id = 2
-title_text = "II. Ceniza y Flores de Escarcha"
+title_text = "II. Ceniza y Flores Blancas"
 
 [node name="MemoryRune_03_Sistema" type="Area2D" parent="Objects" unique_id=1983204396 instance=ExtResource("6_tkjm6")]
 texture_filter = 1
@@ -243,7 +243,7 @@ collision_mask = 2
 script = ExtResource("5_e02qg")
 kind = "rancor_trap"
 title_text = "RUMOR EN LA PLAZA SECA"
-lore_text = "«Desde que el otro subió a la represa y su amigo no bajó, nos racionan hasta el rocío. Algo habrán escondido...»"
+lore_text = "«Desde que Abel subió a la represa y no volvió, nos racionan hasta el agua del pozo. El Consejo dijo que él rompió el Pacto...»"
 
 [node name="RancorTrap_02" type="Area2D" parent="Objects" unique_id=107174372 instance=ExtResource("12_4u4ta")]
 texture_filter = 1
@@ -254,7 +254,7 @@ script = ExtResource("5_e02qg")
 kind = "rancor_trap"
 rune_id = 2
 title_text = "PALABRAS JUNTO AL PORTÓN"
-lore_text = "«¿Para qué llevas el arpa si ya nos condenaron en el estrado, Abel? Ni siquiera nos dejan acercarnos al pozo.»"
+lore_text = "«¿Para qué subes con esa arpa si el estrado ya condenó a tu hermano? Ni siquiera nos dejan acercarnos al pozo.»"
 
 [node name="RancorTrap_03" type="Area2D" parent="Objects" unique_id=1775271661 instance=ExtResource("12_4u4ta")]
 texture_filter = 1

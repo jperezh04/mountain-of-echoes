@@ -84,75 +84,75 @@ tile_set = ExtResource("3_gh7xs")
 [node name="Decoration" type="Node2D" parent="." unique_id=1504925263]
 z_index = -1
 
-[node name="Pine01" type="Node2D" parent="Decoration" unique_id=1083623417 instance=ExtResource("4_i5ipr")]
+[node name="Pine01" type="Node2D" parent="Decoration" unique_id=1025133422 instance=ExtResource("4_i5ipr")]
 position = Vector2(52, 384)
 scale = Vector2(0.85, 0.85)
 
-[node name="Pine02" type="Node2D" parent="Decoration" unique_id=1681603993 instance=ExtResource("4_i5ipr")]
+[node name="Pine02" type="Node2D" parent="Decoration" unique_id=1071116585 instance=ExtResource("4_i5ipr")]
 position = Vector2(180, 384)
 scale = Vector2(1.03, 1.03)
 
-[node name="Pine03" type="Node2D" parent="Decoration" unique_id=1300238726 instance=ExtResource("4_i5ipr")]
+[node name="Pine03" type="Node2D" parent="Decoration" unique_id=1688759796 instance=ExtResource("4_i5ipr")]
 position = Vector2(452, 384)
 scale = Vector2(1.21, 1.21)
 
-[node name="Pine04" type="Node2D" parent="Decoration" unique_id=1362262328 instance=ExtResource("4_i5ipr")]
+[node name="Pine04" type="Node2D" parent="Decoration" unique_id=1703207950 instance=ExtResource("4_i5ipr")]
 position = Vector2(760, 352)
 scale = Vector2(0.85, 0.85)
 
-[node name="Pine05" type="Node2D" parent="Decoration" unique_id=1953825965 instance=ExtResource("4_i5ipr")]
+[node name="Pine05" type="Node2D" parent="Decoration" unique_id=1653241377 instance=ExtResource("4_i5ipr")]
 position = Vector2(960, 352)
 scale = Vector2(1.03, 1.03)
 
-[node name="Pine06" type="Node2D" parent="Decoration" unique_id=565942420 instance=ExtResource("4_i5ipr")]
+[node name="Pine06" type="Node2D" parent="Decoration" unique_id=711513038 instance=ExtResource("4_i5ipr")]
 position = Vector2(1290, 320)
 scale = Vector2(1.21, 1.21)
 
-[node name="Pine07" type="Node2D" parent="Decoration" unique_id=597846345 instance=ExtResource("4_i5ipr")]
+[node name="Pine07" type="Node2D" parent="Decoration" unique_id=585589962 instance=ExtResource("4_i5ipr")]
 position = Vector2(1476, 320)
 scale = Vector2(0.85, 0.85)
 
-[node name="Pine08" type="Node2D" parent="Decoration" unique_id=1902685084 instance=ExtResource("4_i5ipr")]
+[node name="Pine08" type="Node2D" parent="Decoration" unique_id=1317393083 instance=ExtResource("4_i5ipr")]
 position = Vector2(2090, 320)
 scale = Vector2(1.03, 1.03)
 
-[node name="Pine09" type="Node2D" parent="Decoration" unique_id=186392025 instance=ExtResource("4_i5ipr")]
+[node name="Pine09" type="Node2D" parent="Decoration" unique_id=753488684 instance=ExtResource("4_i5ipr")]
 position = Vector2(2390, 304)
 scale = Vector2(1.21, 1.21)
 
-[node name="Pine10" type="Node2D" parent="Decoration" unique_id=1565463349 instance=ExtResource("4_i5ipr")]
+[node name="Pine10" type="Node2D" parent="Decoration" unique_id=1168744529 instance=ExtResource("4_i5ipr")]
 position = Vector2(2780, 304)
 scale = Vector2(0.85, 0.85)
 
-[node name="Pine11" type="Node2D" parent="Decoration" unique_id=1315788371 instance=ExtResource("4_i5ipr")]
+[node name="Pine11" type="Node2D" parent="Decoration" unique_id=435579769 instance=ExtResource("4_i5ipr")]
 position = Vector2(3010, 304)
 scale = Vector2(1.03, 1.03)
 
-[node name="Pine12" type="Node2D" parent="Decoration" unique_id=1368717232 instance=ExtResource("4_i5ipr")]
+[node name="Pine12" type="Node2D" parent="Decoration" unique_id=1870993264 instance=ExtResource("4_i5ipr")]
 position = Vector2(3600, 272)
 scale = Vector2(1.21, 1.21)
 
-[node name="Pine13" type="Node2D" parent="Decoration" unique_id=1089981550 instance=ExtResource("4_i5ipr")]
+[node name="Pine13" type="Node2D" parent="Decoration" unique_id=576673962 instance=ExtResource("4_i5ipr")]
 position = Vector2(4450, 240)
 scale = Vector2(0.85, 0.85)
 
-[node name="Pine14" type="Node2D" parent="Decoration" unique_id=1941988126 instance=ExtResource("4_i5ipr")]
+[node name="Pine14" type="Node2D" parent="Decoration" unique_id=1917061176 instance=ExtResource("4_i5ipr")]
 position = Vector2(4690, 240)
 scale = Vector2(1.03, 1.03)
 
-[node name="Pine15" type="Node2D" parent="Decoration" unique_id=936361312 instance=ExtResource("4_i5ipr")]
+[node name="Pine15" type="Node2D" parent="Decoration" unique_id=1580191393 instance=ExtResource("4_i5ipr")]
 position = Vector2(4840, 240)
 scale = Vector2(1.21, 1.21)
 
-[node name="Pine16" type="Node2D" parent="Decoration" unique_id=220034642 instance=ExtResource("4_i5ipr")]
+[node name="Pine16" type="Node2D" parent="Decoration" unique_id=1439967954 instance=ExtResource("4_i5ipr")]
 position = Vector2(6110, 240)
 scale = Vector2(0.85, 0.85)
 
-[node name="Pine17" type="Node2D" parent="Decoration" unique_id=1911896468 instance=ExtResource("4_i5ipr")]
+[node name="Pine17" type="Node2D" parent="Decoration" unique_id=1480307315 instance=ExtResource("4_i5ipr")]
 position = Vector2(6400, 240)
 scale = Vector2(1.03, 1.03)
 
-[node name="Pine18" type="Node2D" parent="Decoration" unique_id=455322181 instance=ExtResource("4_i5ipr")]
+[node name="Pine18" type="Node2D" parent="Decoration" unique_id=1401343086 instance=ExtResource("4_i5ipr")]
 position = Vector2(6610, 240)
 scale = Vector2(1.21, 1.21)
 
@@ -167,43 +167,43 @@ script = ExtResource("6_ivh0v")
 [node name="Guardians" type="Node2D" parent="." unique_id=1016809257]
 z_index = 4
 
-[node name="Guardian01" type="CharacterBody2D" parent="Guardians" unique_id=1868499757 instance=ExtResource("7_ctimv")]
+[node name="Guardian01" type="CharacterBody2D" parent="Guardians" unique_id=674677147 instance=ExtResource("7_ctimv")]
 position = Vector2(890, 290)
 collision_layer = 4
 motion_mode = 1
 script = ExtResource("8_uhcq5")
 
-[node name="Guardian02" type="CharacterBody2D" parent="Guardians" unique_id=1802381773 instance=ExtResource("7_ctimv")]
+[node name="Guardian02" type="CharacterBody2D" parent="Guardians" unique_id=986748960 instance=ExtResource("7_ctimv")]
 position = Vector2(1540, 250)
 collision_layer = 4
 motion_mode = 1
 script = ExtResource("8_uhcq5")
 
-[node name="Guardian03" type="CharacterBody2D" parent="Guardians" unique_id=155789318 instance=ExtResource("7_ctimv")]
+[node name="Guardian03" type="CharacterBody2D" parent="Guardians" unique_id=66886459 instance=ExtResource("7_ctimv")]
 position = Vector2(2150, 260)
 collision_layer = 4
 motion_mode = 1
 script = ExtResource("8_uhcq5")
 
-[node name="Guardian04" type="CharacterBody2D" parent="Guardians" unique_id=12162166 instance=ExtResource("7_ctimv")]
+[node name="Guardian04" type="CharacterBody2D" parent="Guardians" unique_id=1232095945 instance=ExtResource("7_ctimv")]
 position = Vector2(2560, 240)
 collision_layer = 4
 motion_mode = 1
 script = ExtResource("8_uhcq5")
 
-[node name="Guardian05" type="CharacterBody2D" parent="Guardians" unique_id=1333455857 instance=ExtResource("7_ctimv")]
+[node name="Guardian05" type="CharacterBody2D" parent="Guardians" unique_id=18913932 instance=ExtResource("7_ctimv")]
 position = Vector2(3690, 210)
 collision_layer = 4
 motion_mode = 1
 script = ExtResource("8_uhcq5")
 
-[node name="Guardian06" type="CharacterBody2D" parent="Guardians" unique_id=863787216 instance=ExtResource("7_ctimv")]
+[node name="Guardian06" type="CharacterBody2D" parent="Guardians" unique_id=896250559 instance=ExtResource("7_ctimv")]
 position = Vector2(4970, 175)
 collision_layer = 4
 motion_mode = 1
 script = ExtResource("8_uhcq5")
 
-[node name="Guardian07" type="CharacterBody2D" parent="Guardians" unique_id=1006181646 instance=ExtResource("7_ctimv")]
+[node name="Guardian07" type="CharacterBody2D" parent="Guardians" unique_id=1880072141 instance=ExtResource("7_ctimv")]
 position = Vector2(5520, 128)
 collision_layer = 4
 motion_mode = 1
@@ -212,109 +212,109 @@ script = ExtResource("8_uhcq5")
 [node name="Objects" type="Node2D" parent="." unique_id=2130162763]
 z_index = 2
 
-[node name="Refuge00" type="Area2D" parent="Objects" unique_id=1294769037 instance=ExtResource("9_r1811")]
+[node name="Refuge00" type="Area2D" parent="Objects" unique_id=50064161 instance=ExtResource("9_r1811")]
 position = Vector2(96, 384)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("10_msd56")
 kind = "checkpoint"
 
-[node name="Refuge01" type="Area2D" parent="Objects" unique_id=1896949144 instance=ExtResource("9_r1811")]
+[node name="Refuge01" type="Area2D" parent="Objects" unique_id=2068146283 instance=ExtResource("9_r1811")]
 position = Vector2(1328, 320)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("10_msd56")
 kind = "checkpoint"
 
-[node name="Refuge02" type="Area2D" parent="Objects" unique_id=1480484965 instance=ExtResource("9_r1811")]
+[node name="Refuge02" type="Area2D" parent="Objects" unique_id=1450336334 instance=ExtResource("9_r1811")]
 position = Vector2(2832, 304)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("10_msd56")
 kind = "checkpoint"
 
-[node name="Refuge03" type="Area2D" parent="Objects" unique_id=972318459 instance=ExtResource("9_r1811")]
+[node name="Refuge03" type="Area2D" parent="Objects" unique_id=239253597 instance=ExtResource("9_r1811")]
 position = Vector2(4640, 240)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("10_msd56")
 kind = "checkpoint"
 
-[node name="Refuge04" type="Area2D" parent="Objects" unique_id=2113492397 instance=ExtResource("9_r1811")]
+[node name="Refuge04" type="Area2D" parent="Objects" unique_id=901758485 instance=ExtResource("9_r1811")]
 position = Vector2(6160, 240)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("10_msd56")
 kind = "checkpoint"
 
-[node name="ArcadeMachine" type="Area2D" parent="Objects" unique_id=1675216028 instance=ExtResource("11_km2x1")]
+[node name="ArcadeMachine" type="Area2D" parent="Objects" unique_id=13421315 instance=ExtResource("11_km2x1")]
 z_index = 3
 position = Vector2(736, 464)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("12_g73di")
 
-[node name="Rune01" type="Area2D" parent="Objects" unique_id=68207225 instance=ExtResource("13_2e1ga")]
+[node name="Rune01" type="Area2D" parent="Objects" unique_id=1641071153 instance=ExtResource("13_2e1ga")]
 position = Vector2(2260, 184)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("10_msd56")
 
-[node name="Rune02" type="Area2D" parent="Objects" unique_id=1480661271 instance=ExtResource("13_2e1ga")]
+[node name="Rune02" type="Area2D" parent="Objects" unique_id=903867484 instance=ExtResource("13_2e1ga")]
 position = Vector2(4120, 152)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("10_msd56")
 
-[node name="Rune03" type="Area2D" parent="Objects" unique_id=1311476137 instance=ExtResource("13_2e1ga")]
+[node name="Rune03" type="Area2D" parent="Objects" unique_id=1381987707 instance=ExtResource("13_2e1ga")]
 position = Vector2(5580, 152)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("10_msd56")
 
-[node name="Echo01" type="Area2D" parent="Objects" unique_id=496743530 instance=ExtResource("14_h0sbi")]
+[node name="Echo01" type="Area2D" parent="Objects" unique_id=1221743855 instance=ExtResource("14_h0sbi")]
 position = Vector2(368, 248)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("10_msd56")
 kind = "echo"
 
-[node name="Echo02" type="Area2D" parent="Objects" unique_id=1600888358 instance=ExtResource("14_h0sbi")]
+[node name="Echo02" type="Area2D" parent="Objects" unique_id=450135759 instance=ExtResource("14_h0sbi")]
 position = Vector2(600, 412)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("10_msd56")
 kind = "echo"
 
-[node name="Echo03" type="Area2D" parent="Objects" unique_id=2050324761 instance=ExtResource("14_h0sbi")]
+[node name="Echo03" type="Area2D" parent="Objects" unique_id=537470021 instance=ExtResource("14_h0sbi")]
 position = Vector2(1620, 276)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("10_msd56")
 kind = "echo"
 
-[node name="Echo04" type="Area2D" parent="Objects" unique_id=290839161 instance=ExtResource("14_h0sbi")]
+[node name="Echo04" type="Area2D" parent="Objects" unique_id=1916734600 instance=ExtResource("14_h0sbi")]
 position = Vector2(2620, 260)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("10_msd56")
 kind = "echo"
 
-[node name="Echo05" type="Area2D" parent="Objects" unique_id=340049120 instance=ExtResource("14_h0sbi")]
+[node name="Echo05" type="Area2D" parent="Objects" unique_id=2023763096 instance=ExtResource("14_h0sbi")]
 position = Vector2(4110, 288)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("10_msd56")
 kind = "echo"
 
-[node name="Echo06" type="Area2D" parent="Objects" unique_id=2112832173 instance=ExtResource("14_h0sbi")]
+[node name="Echo06" type="Area2D" parent="Objects" unique_id=1223042224 instance=ExtResource("14_h0sbi")]
 position = Vector2(5520, 272)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("10_msd56")
 kind = "echo"
 
-[node name="Cairn01" type="Area2D" parent="Objects" unique_id=79216282 instance=ExtResource("15_oyfqx")]
+[node name="Cairn01" type="Area2D" parent="Objects" unique_id=1771042753 instance=ExtResource("15_oyfqx")]
 position = Vector2(248, 384)
 collision_layer = 0
 collision_mask = 2
@@ -323,16 +323,16 @@ vestige_id = "l1_cairn_1"
 caption = "Poste del Valle: «Tres lunas sin lluvia. Dicen abajo que la montaña olvidó su canto.»"
 prop_style = "signpost"
 
-[node name="Cairn02" type="Area2D" parent="Objects" unique_id=890575364 instance=ExtResource("15_oyfqx")]
+[node name="Cairn02" type="Area2D" parent="Objects" unique_id=2140778757 instance=ExtResource("15_oyfqx")]
 position = Vector2(2164, 208)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("16_vhtxb")
 vestige_id = "l1_cairn_2"
-caption = "Clavijero partido en la escarcha: lleva tallada la inicial 'A' y restos de cuerda tensa."
+caption = "Clavijero partido en la nieve: lleva tallada la inicial 'A' y restos de cuerda tensa."
 prop_style = "harp_peg"
 
-[node name="Cairn03" type="Area2D" parent="Objects" unique_id=222137117 instance=ExtResource("15_oyfqx")]
+[node name="Cairn03" type="Area2D" parent="Objects" unique_id=2131929825 instance=ExtResource("15_oyfqx")]
 position = Vector2(4520, 240)
 collision_layer = 0
 collision_mask = 2
@@ -340,7 +340,7 @@ script = ExtResource("16_vhtxb")
 vestige_id = "l1_cairn_3"
 caption = "Mojón del Glaciar: «Dos pares de huellas subieron a la represa; solo uno bajó al estrado.»"
 
-[node name="Cairn04" type="Area2D" parent="Objects" unique_id=1174253584 instance=ExtResource("15_oyfqx")]
+[node name="Cairn04" type="Area2D" parent="Objects" unique_id=666462638 instance=ExtResource("15_oyfqx")]
 position = Vector2(6320, 240)
 collision_layer = 0
 collision_mask = 2
@@ -349,7 +349,7 @@ vestige_id = "l1_cairn_4"
 caption = "Puente Antiguo: «Las sogas no cedieron por el viento: alguien las aflojó desde el lado del valle.»"
 prop_style = "signpost"
 
-[node name="Sanctuary" type="Area2D" parent="Objects" unique_id=284082427 instance=ExtResource("17_jtw34")]
+[node name="Sanctuary" type="Area2D" parent="Objects" unique_id=67511156 instance=ExtResource("17_jtw34")]
 position = Vector2(6510, 240)
 collision_layer = 0
 collision_mask = 2
@@ -495,16 +495,16 @@ theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.84705883, 0.92941177, 0.9529412, 1)
 horizontal_alignment = 1
 
-[node name="Mechanics" type="Node2D" parent="." unique_id=1037244072]
+[node name="Mechanics" type="Node2D" parent="." unique_id=1207082819]
 z_index = 3
 
-[node name="CrumbleIntro" type="StaticBody2D" parent="Mechanics" unique_id=1625886844 instance=ExtResource("20_bhb4y")]
+[node name="CrumbleIntro" type="StaticBody2D" parent="Mechanics" unique_id=850558504 instance=ExtResource("20_bhb4y")]
 position = Vector2(640, 364)
 collision_mask = 0
 script = ExtResource("21_x8mxe")
 platform_width = 88.0
 
-[node name="UpdraftArcadeExit" type="Area2D" parent="Mechanics" unique_id=636778246 instance=ExtResource("22_6n7ed")]
+[node name="UpdraftArcadeExit" type="Area2D" parent="Mechanics" unique_id=182872708 instance=ExtResource("22_6n7ed")]
 position = Vector2(900, 384)
 collision_layer = 0
 collision_mask = 2
@@ -513,7 +513,7 @@ zone_kind = "updraft"
 zone_size = Vector2(56, 176)
 lift_speed = 375.0
 
-[node name="IceIntro" type="Area2D" parent="Mechanics" unique_id=782926466 instance=ExtResource("24_tekch")]
+[node name="IceIntro" type="Area2D" parent="Mechanics" unique_id=676549307 instance=ExtResource("24_tekch")]
 position = Vector2(1192, 307)
 collision_layer = 0
 collision_mask = 2
@@ -521,7 +521,7 @@ script = ExtResource("23_m8e3i")
 zone_size = Vector2(180, 26)
 slip_scale = 0.24
 
-[node name="WindGorge1" type="Area2D" parent="Mechanics" unique_id=1409465422 instance=ExtResource("25_4gtyb")]
+[node name="WindGorge1" type="Area2D" parent="Mechanics" unique_id=1188818706 instance=ExtResource("25_4gtyb")]
 position = Vector2(1560, 236)
 collision_layer = 0
 collision_mask = 2
@@ -532,19 +532,19 @@ wind_strength = -115.0
 gust_period = 3.6
 gust_duty = 0.5
 
-[node name="CrumbleBridge1" type="StaticBody2D" parent="Mechanics" unique_id=1795316774 instance=ExtResource("20_bhb4y")]
+[node name="CrumbleBridge1" type="StaticBody2D" parent="Mechanics" unique_id=938402183 instance=ExtResource("20_bhb4y")]
 position = Vector2(1792, 326)
 collision_mask = 0
 script = ExtResource("21_x8mxe")
 platform_width = 84.0
 
-[node name="CrumbleBridge2" type="StaticBody2D" parent="Mechanics" unique_id=2036804588 instance=ExtResource("20_bhb4y")]
+[node name="CrumbleBridge2" type="StaticBody2D" parent="Mechanics" unique_id=624986280 instance=ExtResource("20_bhb4y")]
 position = Vector2(1916, 320)
 collision_mask = 0
 script = ExtResource("21_x8mxe")
 platform_width = 84.0
 
-[node name="UpdraftRune1" type="Area2D" parent="Mechanics" unique_id=1932792223 instance=ExtResource("22_6n7ed")]
+[node name="UpdraftRune1" type="Area2D" parent="Mechanics" unique_id=920774269 instance=ExtResource("22_6n7ed")]
 position = Vector2(2044, 244)
 collision_layer = 0
 collision_mask = 2
@@ -553,7 +553,7 @@ zone_kind = "updraft"
 zone_size = Vector2(68, 168)
 lift_speed = 360.0
 
-[node name="IceGlacierLong" type="Area2D" parent="Mechanics" unique_id=115308817 instance=ExtResource("24_tekch")]
+[node name="IceGlacierLong" type="Area2D" parent="Mechanics" unique_id=445800052 instance=ExtResource("24_tekch")]
 position = Vector2(2580, 291)
 collision_layer = 0
 collision_mask = 2
@@ -561,7 +561,7 @@ script = ExtResource("23_m8e3i")
 zone_size = Vector2(300, 26)
 slip_scale = 0.2
 
-[node name="MovingGorge1" type="AnimatableBody2D" parent="Mechanics" unique_id=1030897736 instance=ExtResource("26_fthnt")]
+[node name="MovingGorge1" type="AnimatableBody2D" parent="Mechanics" unique_id=547709824 instance=ExtResource("26_fthnt")]
 position = Vector2(3288, 296)
 collision_mask = 0
 script = ExtResource("27_ogp52")
@@ -569,7 +569,7 @@ platform_width = 88.0
 travel_offset = Vector2(188, -16)
 travel_duration = 2.7
 
-[node name="UpdraftTower2" type="Area2D" parent="Mechanics" unique_id=282178447 instance=ExtResource("22_6n7ed")]
+[node name="UpdraftTower2" type="Area2D" parent="Mechanics" unique_id=1450270092 instance=ExtResource("22_6n7ed")]
 position = Vector2(3948, 224)
 collision_layer = 0
 collision_mask = 2
@@ -578,7 +578,7 @@ zone_kind = "updraft"
 zone_size = Vector2(72, 184)
 lift_speed = 375.0
 
-[node name="WindTailwindLeap" type="Area2D" parent="Mechanics" unique_id=673412002 instance=ExtResource("25_4gtyb")]
+[node name="WindTailwindLeap" type="Area2D" parent="Mechanics" unique_id=1340266992 instance=ExtResource("25_4gtyb")]
 position = Vector2(4300, 174)
 collision_layer = 0
 collision_mask = 2
@@ -589,7 +589,7 @@ wind_strength = 118.0
 gust_period = 0.0
 gust_duty = 0.52
 
-[node name="UpdraftRescue2" type="Area2D" parent="Mechanics" unique_id=508991067 instance=ExtResource("22_6n7ed")]
+[node name="UpdraftRescue2" type="Area2D" parent="Mechanics" unique_id=1158871567 instance=ExtResource("22_6n7ed")]
 position = Vector2(4292, 286)
 collision_layer = 0
 collision_mask = 2
@@ -598,7 +598,7 @@ zone_kind = "updraft"
 zone_size = Vector2(68, 144)
 lift_speed = 365.0
 
-[node name="IceFinalStretch" type="Area2D" parent="Mechanics" unique_id=1208568902 instance=ExtResource("24_tekch")]
+[node name="IceFinalStretch" type="Area2D" parent="Mechanics" unique_id=1345440753 instance=ExtResource("24_tekch")]
 position = Vector2(4976, 227)
 collision_layer = 0
 collision_mask = 2
@@ -606,7 +606,7 @@ script = ExtResource("23_m8e3i")
 zone_size = Vector2(260, 26)
 slip_scale = 0.21
 
-[node name="MovingLiftFinal" type="AnimatableBody2D" parent="Mechanics" unique_id=587057125 instance=ExtResource("26_fthnt")]
+[node name="MovingLiftFinal" type="AnimatableBody2D" parent="Mechanics" unique_id=326760114 instance=ExtResource("26_fthnt")]
 position = Vector2(5280, 264)
 collision_mask = 0
 script = ExtResource("27_ogp52")
@@ -615,7 +615,7 @@ travel_offset = Vector2(0, -84)
 travel_duration = 2.2
 pause_duration = 0.55
 
-[node name="UpdraftRescue4" type="Area2D" parent="Mechanics" unique_id=1403758781 instance=ExtResource("22_6n7ed")]
+[node name="UpdraftRescue4" type="Area2D" parent="Mechanics" unique_id=173146731 instance=ExtResource("22_6n7ed")]
 position = Vector2(5712, 248)
 collision_layer = 0
 collision_mask = 2
@@ -624,7 +624,7 @@ zone_kind = "updraft"
 zone_size = Vector2(56, 144)
 lift_speed = 365.0
 
-[node name="WindBridgeGate" type="Area2D" parent="Mechanics" unique_id=1488457230 instance=ExtResource("25_4gtyb")]
+[node name="WindBridgeGate" type="Area2D" parent="Mechanics" unique_id=22700160 instance=ExtResource("25_4gtyb")]
 position = Vector2(5868, 170)
 collision_layer = 0
 collision_mask = 2
@@ -634,13 +634,13 @@ zone_size = Vector2(280, 180)
 gust_period = 3.4
 gust_duty = 0.48
 
-[node name="CrumbleGate1" type="StaticBody2D" parent="Mechanics" unique_id=1504561815 instance=ExtResource("20_bhb4y")]
+[node name="CrumbleGate1" type="StaticBody2D" parent="Mechanics" unique_id=2023198021 instance=ExtResource("20_bhb4y")]
 position = Vector2(5792, 228)
 collision_mask = 0
 script = ExtResource("21_x8mxe")
 platform_width = 88.0
 
-[node name="CrumbleGate2" type="StaticBody2D" parent="Mechanics" unique_id=874966074 instance=ExtResource("20_bhb4y")]
+[node name="CrumbleGate2" type="StaticBody2D" parent="Mechanics" unique_id=1422059029 instance=ExtResource("20_bhb4y")]
 position = Vector2(5944, 236)
 collision_mask = 0
 script = ExtResource("21_x8mxe")

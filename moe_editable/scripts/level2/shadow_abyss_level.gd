@@ -727,13 +727,13 @@ func _open_rune_flashback(item: AbyssInteractable) -> void:
 
 	var default_titles := {
 		1: "I. La Cuerda que Faltaba",
-		2: "II. Ceniza y Flores de Escarcha",
+		2: "II. Ceniza y Flores Blancas",
 		3: "III. La Llave Bajo la Represa",
 	}
 	var default_bodies := {
-		1: "«Antes de partir hacia la neblina, Abel dejó su arpa sin la cuerda más grave.\nDijo que quien administra la sed teme más a la música que al invierno... y que su amigo había visto demasiadas llaves detrás del estrado.»",
-		2: "«Alguien marcó nuestra puerta con cal durante la noche, y media calle bajó la mirada a nuestro paso.\nAl amanecer, sobre la misma marca, manos pequeñas habían dejado tres flores de escarcha y una nota con letra de niño: \"¿Cuándo vuelve la música?\"»",
-		3: "«Un solo recuerdo limpio guardado desde la niñez basta para que mañana no hereden la ceguera de sus mayores.\nEn el rincón más hondo del sur quedó lo que Abel no alcanzó a subir.»",
+		1: "«Antes de subir hacia la neblina, Abel dejó una nota junto a su arpa.\nDecía que quien administra la sed teme más a la verdad que al invierno... y que había visto demasiadas llaves detrás del estrado.»",
+		2: "«Alguien marcó nuestra puerta con cal durante la noche, y media calle bajó la mirada a nuestro paso.\nAl amanecer, sobre la misma marca, manos pequeñas habían dejado tres flores blancas y un papel con letra de niño: \"¿Cuándo vuelve la música?\"»",
+		3: "«Un solo recuerdo limpio guardado desde la niñez basta para que mañana no hereden la ceguera de sus mayores.\nEn el rincón más hondo del sur quedó lo que Abel llevaba consigo cuando el puente cedió.»",
 	}
 	lbl_lore_title.text = item.title_text if item.title_text != "" else String(default_titles.get(current_lore_art_mode, "Vínculo Recordado"))
 	lbl_lore_body.text = item.lore_text if item.lore_text != "" else String(default_bodies.get(current_lore_art_mode, ""))
@@ -840,12 +840,12 @@ func _on_player_died(cause: String) -> void:
 	lbl_death_footer.text = ""
 
 	var village_lines := [
-		"«Mírenlo... el hermano de Abel. Primero matan a su amigo para ocultar que robaron el agua, rompen el Pacto y luego huyen a la montaña...»",
-		"«El Consejo nos advirtió sobre esa familia: por culpa de Abel la montaña congeló las nubes y nos dejó morir de sed...»",
+		"«Mírenlo... el hermano de Abel. El Consejo nos dijo que su familia rompió el Pacto del Eco y nos dejó sin agua...»",
+		"«Por culpa de Abel la montaña congeló las nubes y nadie puede abrir las cisternas... ¿y ahora el menor sube tras él?»",
 	]
 	var brother_lines := [
-		"«Quien empieza por mentirse a sí mismo termina por no distinguir ninguna verdad a su alrededor... No los odies por su ceguera, hermano; el hielo que cargan ya es su castigo. Levántate.»",
-		"«Es fácil amar a los hombres en sueños, pero qué duro es no aborrecerlos cuando te condenan sin conocerte... Aun así, no apagues tu farol por ellos. Mamá y papá esperan la lluvia.»",
+		"«(Eco de Abel) Quien empieza por mentirse a sí mismo termina por no distinguir ninguna verdad a su alrededor... No los odies por su ceguera, hermano. Levántate.»",
+		"«(Eco de Abel) Qué duro es no guardar rencor cuando te condenan sin conocerte... Aun así, no apagues tu farol por ellos. Mamá y papá esperan la lluvia.»",
 	]
 	var v_text: String = village_lines[(deaths_count - 1) % village_lines.size()]
 	var b_text: String = brother_lines[(deaths_count - 1) % brother_lines.size()]

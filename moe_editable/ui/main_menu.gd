@@ -945,7 +945,7 @@ func _refresh_all_ui() -> void:
 	lbl_echoes_main.text = "✦ %d / %d" % [vest_total, vest_max]
 
 	var ending_names := {
-		1: "★ Final Verdadero (1/3)",
+		1: "★ Final Feliz (1/3)",
 		2: "⚖ Final Político (2/3)",
 		3: "🌑 Final Sombrío (3/3)",
 	}
