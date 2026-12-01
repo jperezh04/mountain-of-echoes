@@ -147,6 +147,19 @@ Descarga y ejecuta `MountainOfEchoes.exe` (archivo único autocontenido con `.pc
 
 ---
 
+## 📚 Referencias Bibliográficas y Técnicas
+
+- Acerenza, N., Coppes, A., Mesa, G., Viera, A., Fernández, E., Laurenzo, T., & Vallespir, D. (2009). Una metodología para desarrollo de videojuegos (SUM). *Actas de las 38.º JAIIO / Simposio Argentino de Ingeniería de Software (ASSE 2009)*, Universidad de la República (UdelaR), Uruguay.
+- Hart, P. E., Nilsson, N. J., & Raphael, B. (1968). A formal basis for the heuristic determination of minimum cost paths. *IEEE Transactions on Systems Science and Cybernetics*, 4(2), 100–107.
+- Hunicke, R. (2005). The case for dynamic difficulty adjustment in games. *Proceedings of the 2005 ACM SIGCHI International Conference on Advances in Computer Entertainment Technology (ACE)*, 429–433.
+- Keebler, J. R., Shelstad, W. J., Smith, D. C., Chaparro, B. S., & Phan, M. H. (2020). Validation of the GUESS-18: A short version of the Game User Experience Satisfaction Scale (GUESS). *Journal of Usability Studies*, 16(1), 49–62.
+- Linietsky, J., Manzur, A., & Godot Engine Contributors. (2026). *Godot Engine (Versión 4.7.2)* [Software]. https://godotengine.org
+- Phan, M. H., Keebler, J. R., & Chaparro, B. S. (2016). The development and validation of the Game User Experience Satisfaction Scale (GUESS). *Human Factors*, 58(8), 1217–1247.
+- Reynolds, C. W. (1987). Flocks, herds, and schools: A distributed behavioral model. *ACM SIGGRAPH Computer Graphics*, 21(4), 25–34.
+- Reynolds, C. W. (1999). Steering behaviors for autonomous characters. *Proceedings of the Game Developers Conference (GDC)*, 763–782.
+
+---
+
 <div align="center">
 
 **Mountain of Echoes · Release 1.0** — Desarrollado con Metodología SUM por Jeremy, Anette Gallegos y Diego Nina.
