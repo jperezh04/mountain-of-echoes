@@ -1,17 +1,20 @@
 <div align="center">
 
-# 🏔️ Mountain of Echoes
+<img src="icon.png" alt="Mountain of Echoes" width="96" />
 
-**Asciende. Observa. Aprende a escuchar la montaña.**
+# Mountain of Echoes
 
-Un plataformas 2D ambientado en una montaña nevada, con guardianes que exploran y persiguen al jugador.
+**Asciende. Escucha el eco. Despierta la cumbre.**
 
-![Godot](https://img.shields.io/badge/Godot-4.x-478CBF?logo=godotengine&logoColor=white)
-![Lenguaje](https://img.shields.io/badge/Lenguaje-GDScript-74c7ec)
-![Estado](https://img.shields.io/badge/Estado-Prototipo_jugable-f9c74f)
-![Metodología](https://img.shields.io/badge/Metodolog%C3%ADa-SUM-94e2d5)
+Videojuego 2D de plataformas de precisión, exploración top-down de sigilo y narrativa ramificada desarrollado en **Godot 4.7.2**, con **IA adaptativa que aprende tus hábitos y transforma el escenario en tiempo real**.
 
-[El juego](#-el-juego) · [Ejecutar](#-ejecutar-el-proyecto) · [Controles](#-controles) · [Desarrollo](#-desarrollo-y-organización) · [Roadmap](#-roadmap)
+![Godot](https://img.shields.io/badge/Godot-4.7.2_GL_Compatibility-478CBF?logo=godotengine&logoColor=white)
+![Lenguaje](https://img.shields.io/badge/Lenguaje-GDScript_2.0-74c7ec)
+![Estado](https://img.shields.io/badge/Estado-Release_1.0-43aa8b)
+![Metodología](https://img.shields.io/badge/Metodolog%C3%ADa-SUM_(41%2F41_Hecho)-94e2d5)
+![Tests](https://img.shields.io/badge/Pruebas_Headless-116%2F116_OK-2ec4b6)
+
+[El juego](#-el-juego) · [Arquitectura](#-arquitectura-del-sistema) · [Equipo y Reparto de Tareas](#-equipo-de-desarrollo-y-reparto-de-tareas) · [Metodología SUM](#-metodología-sum) · [Ejecutar](#-ejecutar-el-proyecto) · [Evaluación GUESS-18](#-evaluación-ux-guess-18)
 
 </div>
 
@@ -19,191 +22,133 @@ Un plataformas 2D ambientado en una montaña nevada, con guardianes que exploran
 
 ## 🌨️ El juego
 
-La idea de **Mountain of Echoes** parte de un viaje hacia la cima para devolver la lluvia a unas tierras que la han perdido. En el camino, el jugador atraviesa escenarios nevados y se enfrenta a los espíritus que custodian la montaña.
+Tras tres lunas sin lluvia, el Consejo del valle culpó a **Abel** cuando no regresó de la montaña. Su hermano menor (el **Panda Rojo**) asciende con el arpa rota para descubrir la verdad detrás de las cisternas selladas, sobrevivir al Abismo y despertar el Santuario de la Cumbre.
 
-La visión del proyecto es que la montaña responda a la forma de jugar: reconocer patrones de movimiento y convertirlos en cambios controlados del entorno.
+### Campaña completa (4 capítulos + 2 minijuegos + 3 finales pixel-art)
 
-**El prototipo actual se centra en la base jugable:** recorrer un nivel, esquivar guardianes, recuperar runas y alcanzar el santuario. La clasificación con KNN y la gravedad adaptativa forman parte del trabajo pendiente.
+| Capítulo | Escena | Género y Mecánica Principal | Escala / Destacado |
+| :--- | :--- | :--- | :--- |
+| **01 · El Paso de los Guardianes** | `moe_editable/level1_pass.tscn` | Plataformas 2D (5 actos) | `8,528 px`, hielo, viento, corrientes, puentes móviles/quebradizos, 3 runas, 7 ecos, 5 hitos y **cámara secreta del Arcade**. |
+| **02 · El Abismo de la Sombra** | `moe_editable/shadow_abyss_level.tscn` | Sigilo Top-Down de terror | Laberinto `2048×1408`, **A\*** dinámico (`AStarGrid2D` Octile), Boids, estamina, escondites, Amuleto de Abel y decisión moral. |
+| **03 · El Santuario de la Cumbre** | `moe_editable/level3_sanctuary.tscn` | Plataformas 2D + Miniboss | `7,760 px` (5 tramos ascendentes), **Director IA a potencia máxima** y encuentro contra **El Eco de la Duda** (entrada `⚠ WARNING` + chat RPG de 6 líneas + combate en fases). |
+| **04 · El Escape de la Montaña** | `moe_editable/level4_escape.tscn` | Persecución de alta tensión | `8,976 px` (5 tramos), muro de **Avalancha adaptativo**, estalactitas escalonadas y 6 guardianes. |
+| **Epílogos Pixel-Art (3 Finales)** | `moe_editable/ending_epilogue.tscn` | Cinemática interactiva | **Final 1 (Feliz · Amanecer)**, **Final 2 (Político · Noche)** y **Final 3 (Sombrío)** según pruebas halladas y decisión moral. |
+| **Minijuegos Integrados** | `catcade.tscn` / `fnaf_nightmare_minigame.tscn` | Balística 2D / Supervivencia 8-bit | **The Battle Cat-a-Pult** (3 niveles, Euler simpléctico, desbloquea skin *Red Nyanko Ranger*) y **Pesadilla FNaF Boids 8-bit** (`1/100` al perder las 3 vidas, `[F4]`, `1987` o `ABEL`). |
 
-## 🎮 Qué puedes jugar ahora
+---
 
-- **Movimiento del personaje:** desplazamiento lateral, salto de altura variable y dash con recarga.
-- **Salto más tolerante:** un pequeño margen para saltar al abandonar una plataforma y un buffer para registrar la pulsación antes de aterrizar.
-- **Un nivel nevado:** plataformas, huecos, decoración y fondo con movimiento de paralaje.
-- **Guardianes flotantes:** combinan wandering y seeking con estados de regreso y aturdimiento.
-- **Refugios:** funcionan como checkpoints para retomar el recorrido después de caer o recibir daño.
-- **Runas y ecos:** las runas son obligatorias para activar la meta; los ecos son coleccionables opcionales.
-- **Santuario final:** completa el nivel al llegar con todas las runas.
-- **Interfaz y audio:** indicadores de progreso, tiempo, mensajes, música y efectos.
-- **Nivel editable:** terreno pintable y escenas reutilizables para personajes, enemigos y objetos.
+## 🧠 Sistemas de IA y Mecánicas Clave
 
-> Los coleccionables se conservan al reaparecer durante la partida. Todavía no hay guardado persistente al cerrar el juego.
+- **Director IA de Aprendizaje de Hábitos (`telemetry.gd` + `level.gd` + `env_zone.gd` + `moving_platform.gd`):** activo en **Nivel 01, 03 y 04** con refuerzo y decaimiento online. Detecta 5 hábitos repetitivos y modifica directamente el escenario:
+  - `jump_spam` → **gravedad pesada** (`1.18x–1.26x`), corrientes debilitadas y persecución predictiva.
+  - `dash_spam` → **hielo más resbaladizo**, vientos en contra más fuertes, recarga lenta y contraataque anti-dash.
+  - `speed_rush` → **plataformas móviles aceleradas**, placas quebradizas más frágiles, Sombra más rápida y estalactitas predictivas.
+  - `camper` → **ráfagas más frecuentes**, congelación progresiva y mayor detección de guardianes.
+  - `stomp_spam` → **gravedad baja flotante** (`0.87x–0.90x`) y coronas de espinas en guardianes.
+  - *Aliento Sereno:* suaviza gravedad, hielo y viento si el jugador muere 2+ veces seguidas.
+- **Guardianes (`guardian.gd`):** máquina de estados (`WANDER`, `SEEK`, `RETURN`, `STUNNED`) con *Steering Behaviors* de Craig Reynolds e inspección en vivo con `F3`.
+- **Sombra del Eco (`echo_shadow.gd`):** cola temporal FIFO que reproduce el recorrido del jugador con retraso dinámico.
+- **Sombra del Abismo (`topdown_shadow_astar.gd`):** navegación **A\*** con heurística Octile, pesos dinámicos por linternas/campanas y enjambre **Boids** (`murmur_boid.gd`).
+- **Síntesis de Audio Procedural (`voice_synth.gd`):** generación PCM 16-bit en tiempo real para voces, estática CRT y ambiente.
+- **Persistencia en Disco (`game_progress.gd`):** guarda capítulos desbloqueados, runas, vestigios, hábitos aprendidos, finales, skin y audio en `user://mountain_of_echoes_save.json`.
 
-## 🧠 Comportamiento de los guardianes
+---
 
-Los enemigos utilizan **steering y una máquina de estados**. Su comportamiento actual no depende de un modelo entrenado.
+## 🏗️ Arquitectura del Sistema
 
-| Estado | Comportamiento |
-|---|---|
-| **WANDER** | Explora su zona mediante un objetivo que cambia suavemente sobre un círculo proyectado delante de su movimiento. |
-| **SEEK** | Acelera hacia el jugador cuando lo detecta y tiene línea de visión. |
-| **RETURN** | Regresa a su origen al perder al jugador o alejarse demasiado de su zona. |
-| **STUNNED** | Permanece aturdido temporalmente cuando el jugador cae sobre él. |
+```mermaid
+flowchart TD
+    Menu["main_menu.tscn / main_menu.gd\nMenú · Selector · Perfil · Skins"] -->|Nueva / Continuar| L1["Nivel 01: level1_pass.tscn\n5 Actos · 8,528 px · Arcade Secreto"]
+    L1 -->|Recreativa Secreta| Cat["Minijuego: catcade.tscn\nBalística Euler · Skin Nyanko"]
+    L1 -->|Colapso del Puente| L2["Nivel 02: shadow_abyss_level.tscn\nTop-Down A* · Boids · Amuleto"]
+    L2 -->|Ascenso| L3["Nivel 03: level3_sanctuary.tscn\n5 Tramos · Miniboss El Eco de la Duda"]
+    L3 -->|Deshielo del Altar| L4["Nivel 04: level4_escape.tscn\n5 Tramos · Avalancha 8,976 px"]
+    L4 -->|Llegada al Valle| Epi["ending_epilogue.tscn\n3 Epílogos Pixel-Art"]
 
-Seeking calcula una velocidad deseada hacia el objetivo y ajusta la velocidad actual mediante una aceleración limitada. Wandering cambia el objetivo para producir exploración sin una ruta fija.
+    L1 & L3 & L4 <--> AI["TelemetryManager + Director IA\nGravedad · EnvZone · Moving/Crumble · Guardianes"]
+    L1 & L2 & L3 & L4 -->|0/3 Vidas · 1/100 ó F4| FNAF["fnaf_nightmare_minigame.tscn\n8-bit Boids + Estática CRT"]
+    Menu & L1 & L2 & L3 & L4 <--> Save["GameProgress\nuser://mountain_of_echoes_save.json"]
+```
 
-Pulsa **F3** durante la partida para visualizar estados, radios de detección y vectores de velocidad.
+---
 
-Los guardianes colisionan con el terreno, pero **no implementan búsqueda de caminos**. Al diseñar nuevas zonas, necesitan espacio para patrullar y regresar.
+## 👥 Equipo de Desarrollo y Reparto de Tareas
+
+El desarrollo completo de **Mountain of Echoes** fue ejecutado por **3 integrantes** coordinados en el repositorio de GitHub y el tablero oficial **[Mountain of Echoes - SUM](https://github.com/users/jperezh04/projects/1)** (**41 issues registradas, 41/41 en estado `Hecho`**):
+
+| Integrante | Usuario GitHub | Rol Principal | Tareas Asignadas (Issues) | Carga Total |
+| :--- | :--- | :--- | :--- | :---: |
+| **Jeremy** | [@jperezh04](https://github.com/jperezh04) | **Arquitectura, Diseño de Niveles y Sistemas Core** | `#1`, `#2`, `#5`, `#7`, `#8`, `#10`, `#12`, `#13`, `#18`, `#29`, `#31`, `#38`, `#39`, `#41`, `#43`, `#48` | **16 tareas · 52 SP** |
+| **Anette Gallegos** | [@Anette-Gallegos](https://github.com/Anette-Gallegos) | **UI/UX, Arte Visual, Narrativa, Jugador y Persistencia** | `#3`, `#4`, `#6`, `#16`, `#17`, `#18`, `#26`, `#27`, `#30`, `#33`, `#34`, `#36`, `#38`, `#39`, `#42`, `#44`, `#46`, `#48` | **18 tareas · 57 SP** |
+| **Diego Nina** | [@DiegoNiS](https://github.com/DiegoNiS) | **Inteligencia Artificial, Física/Audio y QA Automatizado** | `#9`, `#11`, `#13`, `#14`, `#15`, `#18`, `#28`, `#29`, `#30`, `#32`, `#35`, `#37`, `#39`, `#40`, `#45`, `#47`, `#48` | **17 tareas · 59 SP** |
+
+### Desglose de responsabilidades por integrante
+
+- **Jeremy (`@jperezh04`):** configuración del repositorio, CI y tablero SUM (`#1`, `#2`); habilidad de dash (`#5`); diseño graybox, controlador general, peligros y prototipo del Nivel 01 (`#7`, `#8`, `#10`, `#12`); escena top-down editable y auto-tiling celular del Nivel 02 (`#31`); expansión a 5 actos de Nivel 01, Nivel 03 con Altar y creación del Nivel 04 con avalancha dinámica (`#41`, `#43`); co-desarrollo de Guardianes (`#13`), Catcade (`#29`), documentación maestra (`#38`, `#48`) y QA (`#18`, `#39`).
+- **Anette Gallegos (`@Anette-Gallegos`):** curaduría y dirección artística (`#3`, `#34`, `#44` — auroras, paralaje 3D, squash & stretch, epílogos pixel-art e ícono copo de nieve); movimiento, salto, muerte, checkpoints y jugador Top-Down con estamina y Amuleto (`#4`, `#6`, `#33`); Menú Principal, HUD de telemetría, sistema de skins persistentes y guardado en disco `GameProgress` (`#16`, `#26`, `#27`, `#42`); arco narrativo completo de Abel, flashbacks, trampas de rencor, entrada `WARNING` + chat interactivo del Miniboss y 3 finales (`#17`, `#30`, `#36`, `#46`); documentación y QA (`#18`, `#38`, `#39`, `#48`).
+- **Diego Nina (`@DiegoNiS`):** flujo jugable y cámara (`#9`, `#11`); IA de Guardianes Reynolds, Sombra del Eco FIFO y Sombra del Abismo con **A\*** Octile + pesos dinámicos (`#13`, `#14`, `#32`); sistema adaptativo de telemetría, aprendizaje online de hábitos en todos los stages, Miniboss *El Eco de la Duda*, 3 vidas y minijuego FNaF Boids 8-bit (`#15`, `#40`, `#45`); resortera balística con Euler simpléctico y niveles destructibles de Cat-a-Pult (`#28`, `#29`); sintetizador procedural PCM 16-bit (`#35`); pruebas automatizadas headless (`116/116 OK`), depuración y compilación Release Windows (`#18`, `#37`, `#39`, `#47`, `#48`).
+
+---
+
+## 📋 Metodología SUM
+
+El proyecto aplicó **SUM (*Scrum-based Unified Methodology* para desarrollo de videojuegos)** con seguimiento en **[GitHub Projects (Mountain of Echoes - SUM)](https://github.com/users/jperezh04/projects/1)** y columnas de flujo `Product Backlog → Por hacer → En progreso → En Prueba → Hecho`.
+
+| Fase SUM | Iteraciones | Enfoque y Entregables Principales | Issues |
+| :--- | :---: | :--- | :---: |
+| **1. Concepto** | Iteración 1 | Visión del juego, estética invernal, curaduría de assets y diseño graybox del Nivel 01. | `#3`, `#8` |
+| **2. Planificación** | Iteración 1 y 5 | Repositorio, CI, estructura Godot 4.7.2, flujo jugable, alcance de cierre y persistencia. | `#1`, `#2`, `#9`, `#41`, `#42` |
+| **3. Elaboración** | Iteraciones 1–6 | Núcleo jugable, IA (Reynolds, FIFO, A\*, Boids, Director IA en todos los stages), Menú/Skins, Cat-a-Pult, Nivel 02 Top-Down, Audio PCM, Nivel 03+Miniboss, Nivel 04 Avalancha y Pulido Visual. | `#4–#7`, `#10–#17`, `#26–#29`, `#31–#35`, `#40`, `#43–#45` |
+| **4. Gestión de Riesgos** | Iteración 4 | Balance de justicia en sigilo Top-Down, arquitectura narrativa y prevención de bloqueos. | `#30` |
+| **5. Beta** | Iteraciones 1, 5 y 6 | Playtesting completo, flashbacks y canon unificado de Abel, chat del Miniboss, suite headless `116/116 OK` y build Release `.exe`. | `#18`, `#36`, `#37`, `#39`, `#46`, `#47` |
+| **6. Cierre** | Iteraciones 5 y 6 | Documentación técnica maestra, instrumento de evaluación UX **GUESS-18**, memoria de Metodología SUM y entrega final. | `#38`, `#48` |
+
+---
 
 ## 🚀 Ejecutar el proyecto
 
-### Desde Godot
+### Desde el ejecutable Windows (Release 1.0)
+Descarga y ejecuta `MountainOfEchoes.exe` (archivo único autocontenido con `.pck` e ícono embebidos, sin instalación adicional).
 
-El entorno utilizado por el equipo en este prototipo es **Godot 4.7.2**, edición estándar con GDScript y renderer **Compatibility**. Usa la misma versión que el equipo y el workflow de CI para evitar diferencias de importación.
-
-1. Clona el repositorio con una cuenta que tenga acceso:
-
+### Desde Godot Engine 4.7.2 (`GL Compatibility`)
+1. Clona el repositorio:
    ```bash
    git clone https://github.com/jperezh04/mountain-of-echoes.git
    cd mountain-of-echoes
    ```
+2. Importa `project.godot` en **Godot 4.7.2** y pulsa **F5** (inicia en `res://moe_editable/ui/main_menu.tscn`).
 
-2. En el gestor de proyectos de Godot, pulsa **Importar** y selecciona `project.godot`.
-3. Espera a que termine la importación de los recursos.
-4. Abre `moe_editable/snow_level.tscn`.
-5. Pulsa **F6** para ejecutar esa escena.
-
-**F5** ejecuta la escena principal del proyecto. Para que abra este nivel, establece `moe_editable/snow_level.tscn` como escena principal desde el panel de archivos.
-
-> Si no aparece `moe_editable`, comprueba que estás en la rama que contiene el nivel editable. Durante el desarrollo, algunas funcionalidades pueden estar todavía en una rama de trabajo y no en `main`.
-
-### Desde una compilación para Windows
-
-Cuando haya una compilación publicada, estará disponible en [Releases](https://github.com/jperezh04/mountain-of-echoes/releases).
-
-Descarga la versión para Windows, descomprime el paquete si corresponde y ejecuta `MountainOfEchoes.exe`. Si la distribución incluye un archivo `.pck` o bibliotecas adicionales, conserva los archivos juntos.
-
-## ⌨️ Controles
-
+### Controles Principales
 | Acción | Tecla |
-|---|---|
-| Moverse | **A / D** o **← / →** |
-| Saltar | **Espacio**, **W** o **↑** |
-| Realizar un salto corto | Soltar antes la tecla de salto |
-| Dash | **Shift** |
-| Volver al último refugio | **R** |
-| Mostrar u ocultar la depuración de IA | **F3** |
-| Silenciar o restaurar la música | **M** |
-| Pausar o continuar | **Esc** |
-| Reiniciar después de completar el nivel | **R** |
+| :--- | :--- |
+| Moverse | `A / D` o `← / →` *(+ `W / S` en Nivel 02 Top-Down)* |
+| Saltar / Avanzar diálogo | `Espacio`, `W` o `↑` |
+| Dash / Correr (Nivel 02) | `Shift` |
+| Interactuar / Esconderse (Nivel 02) | `E` |
+| Depuración de IA (vectores/estados) | `F3` |
+| Silenciar música / Pausa / Reiniciar | `M` · `Esc` · `R` |
 
-## 🛠️ Modificar el nivel
+---
 
-Abre `moe_editable/snow_level.tscn` en la vista **2D**. Realiza los cambios con el juego detenido, desde el árbol **Local**.
+## 📊 Evaluación UX (GUESS-18) y Entregables
 
-| Nodo | Edición |
-|---|---|
-| `Ground` | Pintar y borrar tiles. Los tiles configurados incluyen colisión. |
-| `Player` | Cambiar el punto inicial y ajustar parámetros de movimiento. |
-| `Guardians` | Mover, duplicar o eliminar guardianes y ajustar su comportamiento. |
-| `Objects` | Distribuir runas, ecos, refugios y el santuario. |
-| `Decoration` | Mover, escalar y duplicar árboles. |
-| `HUD` | Modificar los elementos de la interfaz. |
+- **Instrumento de Evaluación UX:** [`Instrumento_Evaluacion_GUESS18_Mountain_of_Echoes.docx`](Instrumento_Evaluacion_GUESS18_Mountain_of_Echoes.docx) — Escala validada **GUESS-18** (Keebler et al., 2020; Phan et al., 2016) con identidad visual del juego, 9 subescalas, regla de inversión de `Q8` y hoja de calificación.
+- **Memoria de Metodología SUM y Proyecto Final:** [`Metodologia_SUM_y_Proyecto_Final_Mountain_of_Echoes.pdf`](Metodologia_SUM_y_Proyecto_Final_Mountain_of_Echoes.pdf) — Documento entregable con fases SUM, arquitectura, enlaces del proyecto y reparto de tareas de los 3 integrantes.
+- **Tablero Oficial SUM:** https://github.com/users/jperezh04/projects/1
 
-**Ctrl+D** duplica el objeto seleccionado y **Ctrl+S** guarda la escena. Las escenas de `moe_editable/prefabs/` también se pueden arrastrar al nivel para crear instancias.
+---
 
-El objetivo cuenta las runas presentes en la escena al iniciar: si añades una runa, también será necesaria para completar el nivel. La posición de cada guardián define su origen de patrulla.
+## 🎨 Créditos y Licencias
 
-Para ampliar el mapa, revisa también los límites de `Player/Camera2D` y el límite de caída del nivel. Conserva un solo nodo `Player` en la raíz.
-
-La guía detallada del paquete está en `moe_editable/EMPIEZA_AQUI.md`.
-
-## 📁 Archivos principales
-
-| Ruta | Propósito |
-|---|---|
-| `project.godot` | Configuración del proyecto. |
-| `moe_editable/snow_level.tscn` | Distribución del nivel editable. |
-| `moe_editable/prefabs/` | Escenas reutilizables de jugador, guardián, objetos y árboles. |
-| `moe_editable/scripts/` | Movimiento, IA, interacciones, controlador del nivel y fondo. |
-| `moe_editable/art/` | Texturas, TileSet y créditos de los packs. |
-| `moe_editable/audio/` | Música y efectos de sonido. |
-| `.github/workflows/` | Automatizaciones de integración continua. |
-| `export_presets.cfg` | Ajustes de exportación compartidos. |
-
-Las carpetas de prototipos anteriores pueden coexistir durante la transición al nivel editable.
-
-## 🤝 Desarrollo y organización
-
-El proyecto utiliza **SUM** como metodología de trabajo y **GitHub Projects** para organizar actividades, responsables e iteraciones.
-
-El tablero separa el avance de cada tarea mediante los estados **Product Backlog**, **Por hacer**, **En progreso**, **En Prueba** y **Hecho**. Los campos de prioridad, estimación, iteración, disciplina, fase SUM y requisito permiten relacionar el trabajo con la planificación.
-
-El tablero apoya la metodología; su aplicación también requiere acordar objetivos, revisar resultados, registrar riesgos y ajustar el trabajo con base en las pruebas.
-
-### Flujo de contribución
-
-1. Seleccionar una issue y revisar su alcance y criterios de aceptación.
-2. Trabajar en una rama relacionada con la tarea, por ejemplo `feature/guardian-behavior`.
-3. Implementar y probar el cambio en Godot.
-4. Abrir un pull request hacia `main`, enlazando la issue correspondiente.
-5. Revisar el resultado y los checks de GitHub Actions antes de integrar.
-6. Actualizar la tarea en el tablero con la evidencia de lo realizado.
-
-Las comprobaciones automáticas de CI complementan las pruebas manuales. Un check correcto no garantiza por sí solo que el nivel sea divertido, que un salto sea cómodo o que la dificultad esté equilibrada.
-
-### Criterios para dar una tarea por terminada
-
-- Cumple los criterios de aceptación de la issue.
-- Se probó el comportamiento afectado y se registró el resultado.
-- No introduce errores de scripts ni referencias a recursos inexistentes.
-- Los checks requeridos del pull request están correctos.
-- La documentación y los créditos se actualizan cuando corresponde.
-
-## 📦 Builds y archivos del repositorio
-
-El código, las escenas, los assets necesarios y la configuración de exportación forman parte del proyecto versionado.
-
-Las nuevas compilaciones para jugar se distribuirán mediante **Releases**. Exporta fuera de la carpeta del proyecto o en una carpeta ignorada, y evita añadir los `.exe` y `.pck` generados en nuevos commits.
-
-La carpeta `.godot/` contiene cachés y datos locales que el editor regenera; debe permanecer ignorada.
-
-## 🧭 Roadmap
-
-| Etapa | Alcance | Estado |
-|---|---|---|
-| Base de movimiento | Desplazamiento, salto y dash | Disponible en el prototipo |
-| Guardianes | Wandering, seeking, regreso y aturdimiento | Disponible en el prototipo |
-| Recorrido inicial | Plataformas, refugios, runas y santuario | Disponible en el prototipo |
-| Edición visual | TileMapLayer y escenas reutilizables | Disponible en el paquete editable |
-| Pulido del nivel | Balance, feedback visual, audio y coherencia artística | Por iterar |
-| Sombra | Comportamiento vinculado al recorrido del jugador | Planificado |
-| Telemetría | Registrar acciones y resumirlas en ventanas de observación | Planificado |
-| Clasificación KNN | Reconocer patrones de comportamiento con datos etiquetados | Planificado |
-| Gravedad adaptativa | Aplicar cambios graduales según el comportamiento detectado | Planificado |
-| Nuevos niveles | Ampliar la progresión y la variedad de desafíos | Planificado |
-
-Antes de integrar KNN en la partida, se definirán las variables observadas, las clases de comportamiento, el conjunto de datos y los criterios de evaluación. Los cambios de gravedad deberán tener límites y señales claras para el jugador.
-
-## 🎨 Créditos y licencias
-
-| Recurso | Procedencia |
-|---|---|
-| Terreno Four Seasons | RottingPixels |
-| Pack de recursos y efectos | Brackeys; sonidos de Asbjørn Thirslund |
-| Música | Sofia Thirslund / Brackeys |
-| Sprite del panda rojo | Recurso aportado al proyecto; autoría y licencia pendientes de confirmar |
-| Guardianes, pinos e interfaz del prototipo | Geometría y elementos construidos para esta implementación |
-
-Los créditos y condiciones suministrados con los packs se conservan en `moe_editable/art/BRACKEYS_LICENSE.txt` y `moe_editable/art/ROTTING_PIXELS.txt`. El pack de Brackeys declara sus assets bajo **CC0**; esa declaración no debe extenderse automáticamente a otros recursos.
-
-No se declara una licencia general para el código en este README. La licencia de cada recurso externo debe respetarse de forma independiente.
+- **Terreno Four Seasons:** RottingPixels (`moe_editable/art/ROTTING_PIXELS.txt`)
+- **Pack de recursos y efectos:** Brackeys / Asbjørn Thirslund (`moe_editable/art/BRACKEYS_LICENSE.txt`, CC0)
+- **Música de nivel:** Sofia Thirslund / Brackeys; tema principal *Arpa de Abel*
+- **Tipografías UI:** Cinzel / Space Grotesk (`moe_editable/ui/fonts/`)
 
 ---
 
 <div align="center">
 
-**Mountain of Echoes** · Un ascenso que estamos construyendo, probando y mejorando por iteraciones.
+**Mountain of Echoes · Release 1.0** — Desarrollado con Metodología SUM por Jeremy, Anette Gallegos y Diego Nina.
 
 </div>
